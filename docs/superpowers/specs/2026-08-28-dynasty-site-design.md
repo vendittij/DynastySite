@@ -78,7 +78,8 @@ Order rule (12 picks):
 - **Picks 1–8:** the 6 non-playoff teams + the 2 quarterfinal losers (5th/6th place).
   Sort by **win bucket ascending** (0–2, 3–5, 6–8, 9–11, 12–14 wins), then by
   **lower maxPF first** within a bucket. maxPF = maximum possible points for
-  (optimal lineup), NOT actual points scored.
+  (optimal lineup), NOT actual points scored. Exact maxPF ties (rare with
+  decimal scoring): fewer wins picks earlier.
 - **Picks 9–12:** semifinalists by playoff finish — 4th place → pick 9,
   3rd place → pick 10, runner-up → pick 11, champion → pick 12.
 
