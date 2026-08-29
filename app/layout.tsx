@@ -5,7 +5,7 @@ import NavLinks from '@/app/NavLinks';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Dynasty', template: '%s · Dynasty' },
+  title: { default: 'Smalbany Dynasty', template: '%s · Smalbany Dynasty' },
   description: '12-team superflex dynasty league — history, draft order, trades, records',
 };
 

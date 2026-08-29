@@ -25,6 +25,11 @@ history, live projected rookie draft order, trades, standings, records.
   benign "Failed to set Next.js data cache" warnings for them. A per-instance memo
   (`getScoredProjections`) keeps refetches bounded.
 
+## Credits
+
+Favicon: football emoji from [Twemoji](https://github.com/twitter/twemoji)
+(Copyright Twitter, Inc. and other contributors, licensed CC-BY 4.0).
+
 ## Deploy
 
 Vercel: import the repo, framework preset "Next.js", no env vars needed.
