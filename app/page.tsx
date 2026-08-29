@@ -90,7 +90,7 @@ export default async function Home() {
                             {seeds.includes(t.rosterId) ? '★ ' : ''}{t.name}
                           </Link>
                           {t.ownerName && t.ownerName !== t.name && (
-                            <div className="text-xs text-sage-400">@{t.ownerName}</div>
+                            <div className="text-xs text-sage-400">{t.ownerName}</div>
                           )}
                         </td>
                         <td className="whitespace-nowrap">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
@@ -148,13 +148,13 @@ export default async function Home() {
                 <div className="text-xs font-bold text-gold-400">1.{String(p.pick).padStart(2, '0')}</div>
                 <div className="truncate font-bold">{p.originalName}</div>
                 {p.originalOwner && p.originalOwner !== p.originalName && (
-                  <div className="truncate text-xs text-sage-400">@{p.originalOwner}</div>
+                  <div className="truncate text-xs text-sage-400">{p.originalOwner}</div>
                 )}
                 <div className="mt-1 whitespace-nowrap text-xs text-sage-400">
                   proj {p.wins}-{p.losses} · {p.maxPf.toFixed(1)}
                 </div>
                 {p.ownerRosterId !== p.originalRosterId && (
-                  <div className="truncate text-xs text-gold-400">→ {p.ownerName}</div>
+                  <div className="truncate text-xs text-gold-400">→ {p.ownerUser}</div>
                 )}
               </div>
             ))}

@@ -30,7 +30,7 @@ export default async function History() {
                   <td>
                     <Link href={`/teams/${c.userId}`} className="hover:text-gold-400">{c.name}</Link>
                     {c.ownerName && c.ownerName !== c.name && (
-                      <div className="text-xs text-sage-400">@{c.ownerName}</div>
+                      <div className="text-xs text-sage-400">{c.ownerName}</div>
                     )}
                   </td>
                   <td>{c.wins}-{c.losses}-{c.ties}</td>

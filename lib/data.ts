@@ -218,6 +218,8 @@ export interface DraftPickView {
   originalOwner: string;
   ownerRosterId: number;
   ownerName: string;
+  /** Sleeper username of the pick's current holder. */
+  ownerUser: string;
   wins: number;
   losses: number;
   maxPf: number;
@@ -362,6 +364,7 @@ async function computeDraftContext(): Promise<DraftContext> {
         originalOwner: ownerOf(t.rosterId),
         ownerRosterId: owner,
         ownerName: nameOf(owner),
+        ownerUser: ownerOf(owner),
         wins: line.wins,
         losses: line.losses,
         maxPf: line.maxPf,

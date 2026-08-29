@@ -38,7 +38,7 @@ export default async function Draft() {
                   <td>
                     {p.originalName}
                     {p.originalOwner && p.originalOwner !== p.originalName && (
-                      <div className="text-xs text-sage-400">@{p.originalOwner}</div>
+                      <div className="text-xs text-sage-400">{p.originalOwner}</div>
                     )}
                   </td>
                   <td className={p.ownerRosterId !== p.originalRosterId ? 'text-gold-400' : ''}>

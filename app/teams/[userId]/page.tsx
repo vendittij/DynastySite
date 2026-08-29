@@ -79,7 +79,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
           {teamName(user, roster.roster_id)}
         </h1>
         {user.display_name !== teamName(user, roster.roster_id) && (
-          <p className="text-xs text-sage-400">@{user.display_name}</p>
+          <p className="text-xs text-sage-400">{user.display_name}</p>
         )}
         <p className="text-sm text-sage-400">
           {me.wins}-{me.losses}{me.ties ? `-${me.ties}` : ''} this season · All-time{' '}

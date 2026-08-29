@@ -38,20 +38,14 @@ export interface SeasonTrades {
 
 export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
   const out: NormalizedTrade[] = [];
-  const latest = [...seasons].sort((a, b) => a.season.localeCompare(b.season)).at(-1);
-  const currentName = new Map<string, string>();
-  if (latest) {
-    for (const r of latest.rosters) {
-      const u = latest.users.find((x) => x.user_id === r.owner_id);
-      currentName.set(r.owner_id, teamName(u, r.roster_id));
-    }
-  }
   for (const s of seasons) {
     const userByRoster = new Map(s.rosters.map((r) => [r.roster_id, r.owner_id]));
-    const nameByRoster = new Map(
+    // Trades are labeled by OWNER USERNAME, not team name — usernames are stable
+    // across seasons, so a 2023 trade stays recognizable after team renames.
+    const ownerByRoster = new Map(
       s.rosters.map((r) => {
         const u = s.users.find((x) => x.user_id === r.owner_id);
-        return [r.roster_id, teamName(u, r.roster_id)];
+        return [r.roster_id, u?.display_name ?? teamName(u, r.roster_id)];
       }),
     );
     for (const tx of s.transactions) {
@@ -63,7 +57,7 @@ export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
           sides.set(rosterId, {
             rosterId,
             userId,
-            name: currentName.get(userId) ?? nameByRoster.get(rosterId) ?? `Roster ${rosterId}`,
+            name: ownerByRoster.get(rosterId) ?? `Roster ${rosterId}`,
             players: [], picks: [], faab: 0, faabSent: 0,
           });
         }
@@ -79,7 +73,7 @@ export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
           season: pick.season,
           round: pick.round,
           originalRosterId: pick.roster_id,
-          originalName: nameByRoster.get(pick.roster_id) ?? `Roster ${pick.roster_id}`,
+          originalName: ownerByRoster.get(pick.roster_id) ?? `Roster ${pick.roster_id}`,
         });
       }
       for (const wb of tx.waiver_budget ?? []) {
@@ -111,11 +105,9 @@ export function filterTrades(
 }
 
 /**
- * One-line summary of what a side received. The receiving side's own name is
- * current (matches filters/standings elsewhere); pick origins use the team names
- * from the season the trade happened in (intentionally historical — "Picks owned"
- * on team pages uses current names instead). A side that received nothing but
- * sent FAAB says so rather than rendering as empty.
+ * One-line summary of what a side received. Sides and pick origins are labeled
+ * by OWNER USERNAME (stable across seasons and team renames). A side that
+ * received nothing but sent FAAB says so rather than rendering as empty.
  */
 export function sideSummary(s: TradeSide): string {
   const parts = [
