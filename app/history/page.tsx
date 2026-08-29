@@ -27,7 +27,12 @@ export default async function History() {
             <tbody>
               {career.map((c) => (
                 <tr key={c.userId}>
-                  <td><Link href={`/teams/${c.userId}`} className="hover:text-gold-400">{c.name}</Link></td>
+                  <td>
+                    <Link href={`/teams/${c.userId}`} className="hover:text-gold-400">{c.name}</Link>
+                    {c.ownerName && c.ownerName !== c.name && (
+                      <div className="text-xs text-sage-400">@{c.ownerName}</div>
+                    )}
+                  </td>
                   <td>{c.wins}-{c.losses}-{c.ties}</td>
                   <td>{c.winPct}%</td>
                   <td>{c.pf.toFixed(1)}</td>

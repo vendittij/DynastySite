@@ -106,6 +106,8 @@ export function allGames(seasons: SeasonInput[]): GameResult[] {
 export interface CareerStats {
   userId: string;
   name: string;
+  /** Sleeper username (display_name), distinct from the settable team name. */
+  ownerName: string;
   seasons: number;
   wins: number;
   losses: number;
@@ -134,11 +136,13 @@ export function careerStats(seasons: SeasonInput[]): CareerStats[] {
       const existing = byUser.get(u.user_id);
       if (existing) {
         existing.name = name;
+        existing.ownerName = u.display_name;
         continue;
       }
       byUser.set(u.user_id, {
         userId: u.user_id,
         name,
+        ownerName: u.display_name,
         seasons: 0, wins: 0, losses: 0, ties: 0, winPct: 0, pf: 0, pa: 0,
         playoffWins: 0, playoffLosses: 0, playoffApps: 0,
         championships: 0, runnerUps: 0, bestFinish: null,

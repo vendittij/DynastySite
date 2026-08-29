@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { getNflState, getMatchups, getRosters, getUsers } from '@/lib/sleeper/client';
-import { getCurrentLeague, getSeasonTrades, getDraftContext, getScoredProjections } from '@/lib/data';
+import { getCurrentLeague, getTrades, getDraftContext, getScoredProjections } from '@/lib/data';
 import { buildStandings, playoffSeeds } from '@/lib/standings';
 import { teamOptimal, pairings } from '@/lib/projections';
-import { normalizeTrades, sideSummary } from '@/lib/trades';
+import { sideSummary } from '@/lib/trades';
 
 export const revalidate = 300;
 
@@ -42,7 +42,7 @@ export default async function Home() {
 
   // Each side widget degrades on its own — a draft-teaser failure must not 500 the page.
   const [tradesResult, draftResult] = await Promise.allSettled([
-    getSeasonTrades([league], state).then(normalizeTrades),
+    getTrades([league], state),
     getDraftContext(),
   ]);
   const trades = tradesResult.status === 'fulfilled' ? tradesResult.value : [];
@@ -89,6 +89,9 @@ export default async function Home() {
                           <Link href={`/teams/${t.userId}`} className="hover:text-gold-400">
                             {seeds.includes(t.rosterId) ? '★ ' : ''}{t.name}
                           </Link>
+                          {t.ownerName && t.ownerName !== t.name && (
+                            <div className="text-xs text-sage-400">@{t.ownerName}</div>
+                          )}
                         </td>
                         <td>{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
                         <td>{t.pf.toFixed(1)}</td>

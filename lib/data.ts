@@ -1,10 +1,11 @@
+import { unstable_cache } from 'next/cache';
 import {
   getLeague, getRosters, getUsers, getMatchups, getWinnersBracket, getTransactions,
   getTradedPicks, getDrafts, getNflState, getUserLeagues, getProjections, REVAL,
 } from '@/lib/sleeper/client';
 import type { NflState, SleeperLeague, SleeperRoster, TradedPick } from '@/lib/sleeper/types';
 import type { SeasonInput } from '@/lib/history';
-import type { SeasonTrades } from '@/lib/trades';
+import { normalizeTrades, type NormalizedTrade, type SeasonTrades } from '@/lib/trades';
 import { buildStandings, playoffSeeds, type TeamStanding } from '@/lib/standings';
 import { playoffFinishes } from '@/lib/bracket';
 import { scoreStats } from '@/lib/scoring';
@@ -13,6 +14,31 @@ import { draftOrder, targetDraftSeason, type DraftOrderTeam } from '@/lib/draft-
 
 export const ANCHOR_LEAGUE_ID = '1334414791476801536';
 const REGULAR_SEASON_WEEKS = 14;
+
+/**
+ * Cache a DERIVED result in Next's data cache. Raw Sleeper payloads are large
+ * (weekly projections exceed the 2MB per-item cache limit) and pages re-read
+ * hundreds of fetch-cache entries per render; caching the small computed result
+ * turns a page render into one cache read. Falls back to running the function
+ * directly outside the Next runtime (e.g. scripts/smoke-draft.ts under tsx),
+ * where unstable_cache has no incremental cache to write to.
+ */
+// Bump when the SHAPE of any cached derived value changes — Vercel's data cache
+// survives deployments, so unversioned keys would serve stale-shaped objects
+// for up to one revalidate window after a deploy.
+const CACHE_VERSION = 'v2';
+
+async function cachedCall<T>(
+  fn: () => Promise<T>,
+  keys: string[],
+  revalidate: number,
+): Promise<T> {
+  try {
+    return await unstable_cache(fn, [CACHE_VERSION, ...keys], { revalidate })();
+  } catch {
+    return fn();
+  }
+}
 
 /** Newest league in the chain; walks forward from the anchor via a member's league list. */
 export async function getCurrentLeague(): Promise<SleeperLeague> {
@@ -94,14 +120,29 @@ export async function getAllSeasonInputs(): Promise<{
   chain: SleeperLeague[];
   seasons: SeasonInput[];
 }> {
-  const state = await getNflState();
-  const current = await getCurrentLeague();
-  const chain = await getLeagueChain(current);
-  const seasons = await Promise.all(chain.map((lg) => getSeasonInput(lg, state)));
-  return { state, current, chain, seasons };
+  return cachedCall(
+    async () => {
+      const state = await getNflState();
+      const current = await getCurrentLeague();
+      const chain = await getLeagueChain(current);
+      const seasons = await Promise.all(chain.map((lg) => getSeasonInput(lg, state)));
+      return { state, current, chain, seasons };
+    },
+    ['all-season-inputs'],
+    REVAL.live,
+  );
 }
 
-export async function getSeasonTrades(chain: SleeperLeague[], state: NflState): Promise<SeasonTrades[]> {
+/** All completed trades for the given leagues, normalized, newest first, cached small. */
+export async function getTrades(chain: SleeperLeague[], state: NflState): Promise<NormalizedTrade[]> {
+  return cachedCall(
+    async () => normalizeTrades(await fetchSeasonTrades(chain, state)),
+    ['normalized-trades', ...chain.map((l) => l.league_id)],
+    REVAL.live,
+  );
+}
+
+async function fetchSeasonTrades(chain: SleeperLeague[], state: NflState): Promise<SeasonTrades[]> {
   return Promise.all(
     chain.map(async (lg) => {
       const isPast = lg.season < state.league_season;
@@ -143,14 +184,25 @@ export async function getScoredProjections(
   const key = `${league.league_id}:${league.season}:${week}`;
   const hit = scoredProjectionsCache.get(key);
   if (hit && Date.now() - hit.at < REVAL.projections * 1000) return hit.data;
-  const proj = await getProjections(league.season, week);
-  const rostered = new Set(rosters.flatMap((r) => r.players ?? []));
-  const data = new Map<string, number>();
-  for (const e of proj) {
-    if (rostered.has(e.player_id)) {
-      data.set(e.player_id, scoreStats(e.stats ?? {}, league.scoring_settings));
-    }
-  }
+  // The DERIVED map is a few KB, so it fits Next's data cache even though the
+  // raw payload doesn't — cache it there too so it survives across routes,
+  // processes, and dev-server module reloads.
+  const obj = await cachedCall(
+    async () => {
+      const proj = await getProjections(league.season, week);
+      const rostered = new Set(rosters.flatMap((r) => r.players ?? []));
+      const out: Record<string, number> = {};
+      for (const e of proj) {
+        if (rostered.has(e.player_id)) {
+          out[e.player_id] = scoreStats(e.stats ?? {}, league.scoring_settings);
+        }
+      }
+      return out;
+    },
+    ['scored-projections', key],
+    REVAL.projections,
+  );
+  const data = new Map(Object.entries(obj));
   scoredProjectionsCache.set(key, { at: Date.now(), data });
   return data;
 }
@@ -162,6 +214,8 @@ export interface DraftPickView {
   round?: number;
   originalRosterId: number;
   originalName: string;
+  /** Sleeper username of the pick's original owner. */
+  originalOwner: string;
   ownerRosterId: number;
   ownerName: string;
   wins: number;
@@ -180,6 +234,12 @@ export interface DraftContext {
 }
 
 export async function getDraftContext(): Promise<DraftContext> {
+  // Home and /draft both need this; the computation fans out to ~30 fetches
+  // including the uncacheable projection payloads. Cache the small result.
+  return cachedCall(computeDraftContext, ['draft-context'], REVAL.live);
+}
+
+async function computeDraftContext(): Promise<DraftContext> {
   const state = await getNflState();
   const current = await getCurrentLeague();
   const drafts = await getDrafts(current.league_id);
@@ -287,6 +347,7 @@ export async function getDraftContext(): Promise<DraftContext> {
     ownership.set(`${tp.round}:${tp.roster_id}`, tp.owner_id);
   }
   const nameOf = (rid: number) => standings.find((t) => t.rosterId === rid)!.name;
+  const ownerOf = (rid: number) => standings.find((t) => t.rosterId === rid)!.ownerName;
   const fullyLocked = seasonOver && Object.keys(realFinishes).length >= 6;
 
   const view = (round: number): DraftPickView[] =>
@@ -298,6 +359,7 @@ export async function getDraftContext(): Promise<DraftContext> {
         round,
         originalRosterId: t.rosterId,
         originalName: nameOf(t.rosterId),
+        originalOwner: ownerOf(t.rosterId),
         ownerRosterId: owner,
         ownerName: nameOf(owner),
         wins: line.wins,

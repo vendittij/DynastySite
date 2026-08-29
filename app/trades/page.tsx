@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { getAllSeasonInputs, getSeasonTrades } from '@/lib/data';
-import { normalizeTrades, filterTrades } from '@/lib/trades';
+import { getAllSeasonInputs, getTrades } from '@/lib/data';
+import { filterTrades } from '@/lib/trades';
 import type { TradeSide } from '@/lib/trades';
 import { teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
@@ -17,7 +17,7 @@ export default async function Trades({
 }) {
   const { season, team, player } = await searchParams;
   const { state, chain, seasons } = await getAllSeasonInputs();
-  const all = normalizeTrades(await getSeasonTrades(chain, state));
+  const all = await getTrades(chain, state);
   const trades = filterTrades(all, { season, userId: team, playerId: player });
 
   const latest = seasons.at(-1)!;

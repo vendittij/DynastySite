@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
 import { getRosters, getUsers, getTradedPicks } from '@/lib/sleeper/client';
-import { getAllSeasonInputs, getSeasonTrades, getCurrentLeague } from '@/lib/data';
+import { getAllSeasonInputs, getTrades, getCurrentLeague } from '@/lib/data';
 import { careerStats } from '@/lib/history';
-import { normalizeTrades, filterTrades, sideSummary } from '@/lib/trades';
+import { filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
 
@@ -30,7 +30,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   const me = standings.find((t) => t.userId === userId)!;
   const career = careerStats(seasons).find((c) => c.userId === userId)!;
   const trades = filterTrades(
-    normalizeTrades(await getSeasonTrades(chain, state)),
+    await getTrades(chain, state),
     { userId },
   );
 
@@ -78,6 +78,9 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
         <h1 className="font-display text-2xl font-bold">
           {teamName(user, roster.roster_id)}
         </h1>
+        {user.display_name !== teamName(user, roster.roster_id) && (
+          <p className="text-xs text-sage-400">@{user.display_name}</p>
+        )}
         <p className="text-sm text-sage-400">
           {me.wins}-{me.losses}{me.ties ? `-${me.ties}` : ''} this season · All-time{' '}
           {career.wins}-{career.losses}{career.ties ? `-${career.ties}` : ''} ({career.winPct}%) ·{' '}

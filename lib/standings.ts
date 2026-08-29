@@ -5,6 +5,8 @@ export interface TeamStanding {
   rosterId: number;
   userId: string;
   name: string;
+  /** Sleeper username (display_name), distinct from the settable team name. */
+  ownerName: string;
   avatar: string | null;
   wins: number;
   losses: number;
@@ -31,6 +33,7 @@ export function buildStandings(
         rosterId: r.roster_id,
         userId: r.owner_id,
         name: teamName(u, r.roster_id),
+        ownerName: u?.display_name ?? '',
         avatar: u?.avatar ?? null,
         wins: r.settings.wins,
         losses: r.settings.losses,
