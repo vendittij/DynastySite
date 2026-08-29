@@ -1,0 +1,68 @@
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { draftOrder, winBucket, targetDraftSeason, type DraftOrderTeam } from '@/lib/draft-order';
+import { playoffFinishes } from '@/lib/bracket';
+import { combinePoints } from '@/lib/util';
+
+const fx = (n: string) => JSON.parse(readFileSync(`tests/fixtures/${n}.json`, 'utf8'));
+
+describe('winBucket', () => {
+  it('buckets wins in threes', () => {
+    expect([0, 1, 2].map(winBucket)).toEqual([0, 0, 0]);
+    expect([3, 5].map(winBucket)).toEqual([1, 1]);
+    expect([6, 8].map(winBucket)).toEqual([2, 2]);
+    expect([9, 11].map(winBucket)).toEqual([3, 3]);
+    expect([12, 14].map(winBucket)).toEqual([4, 4]);
+  });
+});
+
+describe('draftOrder', () => {
+  it('reproduces the actual 2026 rookie draft order from 2025 results', () => {
+    const rosters = fx('rosters_2025');
+    const finishes = playoffFinishes(fx('bracket_2025'));
+    const teams: DraftOrderTeam[] = rosters.map((r: any) => ({
+      rosterId: r.roster_id,
+      wins: r.settings.wins,
+      maxPf: combinePoints(r.settings.ppts, r.settings.ppts_decimal),
+      playoffFinish: finishes[r.roster_id] ?? null,
+    }));
+    const order = draftOrder(teams);
+
+    const draft = fx('draft_2026'); // draft_order: user_id -> slot
+    const rosterToUser = new Map(rosters.map((r: any) => [r.roster_id, r.owner_id]));
+    const slotToUser = new Map(
+      Object.entries(draft.draft_order).map(([uid, slot]) => [slot as number, uid]),
+    );
+    order.forEach((team, i) => {
+      expect(rosterToUser.get(team.rosterId)).toBe(slotToUser.get(i + 1));
+    });
+  });
+
+  it('orders within a bucket by lower maxPF, then fewer wins', () => {
+    const t = (rosterId: number, wins: number, maxPf: number): DraftOrderTeam => ({
+      rosterId, wins, maxPf, playoffFinish: null,
+    });
+    const teams = [
+      t(1, 2, 1900), t(2, 1, 1800), t(3, 4, 2000), t(4, 5, 1500), t(5, 3, 1500),
+      t(6, 7, 2100),
+      { rosterId: 7, wins: 8, maxPf: 2200, playoffFinish: 5 },
+      { rosterId: 8, wins: 9, maxPf: 2100, playoffFinish: 6 },
+      { rosterId: 9, wins: 9, maxPf: 2400, playoffFinish: 4 },
+      { rosterId: 10, wins: 10, maxPf: 2500, playoffFinish: 3 },
+      { rosterId: 11, wins: 11, maxPf: 2600, playoffFinish: 2 },
+      { rosterId: 12, wins: 12, maxPf: 2700, playoffFinish: 1 },
+    ];
+    const ids = draftOrder(teams).map((x) => x.rosterId);
+    // Bucket 0: r2 (1800) before r1 (1900). Bucket 1: maxPf tie 1500 -> r5 (3 wins)
+    // before r4 (5 wins), then r3 (2000). Bucket 2: r6. QF losers: r7 (bucket 2)
+    // before r8 (bucket 3). Then finish 4,3,2,1.
+    expect(ids).toEqual([2, 1, 5, 4, 3, 6, 7, 8, 9, 10, 11, 12]);
+  });
+});
+
+describe('targetDraftSeason', () => {
+  it('advances to next class once the current rookie draft completes', () => {
+    expect(targetDraftSeason('2026', 'complete')).toBe('2027');
+    expect(targetDraftSeason('2027', 'pre_draft')).toBe('2027');
+  });
+});
