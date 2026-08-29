@@ -93,7 +93,7 @@ export default async function Home() {
                             <div className="text-xs text-sage-400">@{t.ownerName}</div>
                           )}
                         </td>
-                        <td>{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
+                        <td className="whitespace-nowrap">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
                         <td>{t.pf.toFixed(1)}</td>
                       </tr>
                     ))}
@@ -107,43 +107,55 @@ export default async function Home() {
           )}
         </section>
 
-        <section className="space-y-6">
-          <div>
+        <section className="flex flex-col">
+          <div className="flex items-baseline justify-between">
             <h2 className="section-title">Recent trades</h2>
-            <div className="space-y-2">
-              {trades.slice(0, 3).map((t) => (
-                <div key={t.id} className="card text-xs">
-                  {t.sides.map((s) => (
-                    <div key={s.rosterId}>
-                      <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
-                    </div>
-                  ))}
-                </div>
-              ))}
-              {trades.length === 0 && <p className="text-sm text-sage-400">No trades yet this season.</p>}
-              <Link href="/trades" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
-                All trades →
-              </Link>
-            </div>
+            <Link href="/trades" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
+              All trades →
+            </Link>
           </div>
-          {draft && (
-            <div>
-              <h2 className="section-title">{draft.targetSeason} pick 1 race</h2>
-              <div className="card text-sm">
-                {draft.order.slice(0, 4).map((p) => (
-                  <div key={p.pick} className="flex justify-between">
-                    <span>{p.pick}. {p.originalName}</span>
-                    <span className="text-sage-400">{p.wins}-{p.losses}</span>
+          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
+            {trades.slice(0, 8).map((t) => (
+              <div key={t.id} className="card text-xs">
+                {t.sides.map((s) => (
+                  <div key={s.rosterId}>
+                    <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
                   </div>
                 ))}
-                <Link href="/draft" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
-                  Full order →
-                </Link>
               </div>
-            </div>
-          )}
+            ))}
+            {trades.length === 0 && <p className="text-sm text-sage-400">No trades yet this season.</p>}
+          </div>
         </section>
       </div>
+
+      {draft && (
+        <section>
+          <div className="flex items-baseline justify-between">
+            <h2 className="section-title">{draft.targetSeason} pick race</h2>
+            <Link href="/draft" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
+              Full order →
+            </Link>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+            {draft.order.map((p) => (
+              <div key={p.pick} className="card text-sm">
+                <div className="text-xs font-bold text-gold-400">1.{String(p.pick).padStart(2, '0')}</div>
+                <div className="truncate font-bold">{p.originalName}</div>
+                {p.originalOwner && p.originalOwner !== p.originalName && (
+                  <div className="truncate text-xs text-sage-400">@{p.originalOwner}</div>
+                )}
+                <div className="mt-1 whitespace-nowrap text-xs text-sage-400">
+                  proj {p.wins}-{p.losses} · {p.maxPf.toFixed(1)}
+                </div>
+                {p.ownerRosterId !== p.originalRosterId && (
+                  <div className="truncate text-xs text-gold-400">→ {p.ownerName}</div>
+                )}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
