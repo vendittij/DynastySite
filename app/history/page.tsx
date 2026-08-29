@@ -7,12 +7,12 @@ import Sparkline from '@/app/Sparkline';
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'History' };
 
-/** Short deterministic abbreviation for a team name: initials of its words
- *  (single-word names take their first 4 characters), capped at 4 chars. */
+/** Short deterministic abbreviation for an owner name: initials of its words
+ *  (single-word names take their first 6 characters), capped at 6 chars. */
 function abbreviate(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length <= 1) return (words[0] ?? '').slice(0, 4).toUpperCase();
-  return words.map((w) => w[0]).join('').slice(0, 4).toUpperCase();
+  if (words.length <= 1) return (words[0] ?? '').slice(0, 6).toUpperCase();
+  return words.map((w) => w[0]).join('').slice(0, 6).toUpperCase();
 }
 
 /** Abbreviations for a set of owners, guaranteed unique: a collision is
@@ -51,7 +51,9 @@ export default async function History() {
   const career = careerStats(seasons);
   const summaries = seasonSummaries(seasons);
   const h2h = headToHead(seasons);
-  const owners = career.map((c) => ({ userId: c.userId, name: c.name }));
+  // The H2H matrix goes by owner username, not team name — usernames are stable
+  // across seasons and abbreviate far more recognizably.
+  const owners = career.map((c) => ({ userId: c.userId, name: c.ownerName || c.name }));
   const abbrevs = abbreviateOwners(owners);
 
   // Per-owner chronological weekly-PF series (regular season + winners-bracket
@@ -168,7 +170,7 @@ export default async function History() {
           </table>
         </div>
         <p className="text-xs text-sage-400 mt-1">
-          Shaded by win rate — gold favors the row team&apos;s record vs. the column team, clay disfavors it.
+          Shaded by win rate — gold favors the row owner&apos;s record vs. the column owner, clay disfavors it.
         </p>
       </section>
     </div>
