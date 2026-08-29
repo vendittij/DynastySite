@@ -114,17 +114,22 @@ export default async function Home() {
               All trades →
             </Link>
           </div>
-          <div className="min-h-0 flex-1 space-y-2 overflow-y-auto">
-            {trades.slice(0, 8).map((t) => (
-              <div key={t.id} className="card text-xs">
-                {t.sides.map((s) => (
-                  <div key={s.rosterId}>
-                    <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
-                  </div>
-                ))}
-              </div>
-            ))}
-            {trades.length === 0 && <p className="text-sm text-sage-400">No trades yet this season.</p>}
+          {/* On lg the list is absolutely positioned so it can't grow the grid row —
+              the standings column alone sets the height and the list scrolls inside it.
+              On smaller screens it flows normally with a fixed cap. */}
+          <div className="relative min-h-0 flex-1">
+            <div className="max-h-96 space-y-2 overflow-y-auto lg:absolute lg:inset-0 lg:max-h-none">
+              {trades.slice(0, 8).map((t) => (
+                <div key={t.id} className="card text-xs">
+                  {t.sides.map((s) => (
+                    <div key={s.rosterId}>
+                      <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
+                    </div>
+                  ))}
+                </div>
+              ))}
+              {trades.length === 0 && <p className="text-sm text-sage-400">No trades yet this season.</p>}
+            </div>
           </div>
         </section>
       </div>
