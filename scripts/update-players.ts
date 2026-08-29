@@ -21,4 +21,7 @@ async function main() {
   console.log(`wrote ${Object.keys(trimmed).length} players`);
 }
 
-main();
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -18,4 +18,7 @@ describe('playerInfo', () => {
   it('never crashes on unknown ids', () => {
     expect(playerInfo('99999999')).toEqual({ n: 'Unknown Player', p: '?', t: null });
   });
+  it('falls back to "<ID> Defense" for a team code absent from the DB', () => {
+    expect(playerInfo('OAK')).toEqual({ n: 'OAK Defense', p: 'DEF', t: 'OAK' });
+  });
 });
