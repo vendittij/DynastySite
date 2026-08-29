@@ -46,6 +46,9 @@ export const getMatchups = (id: string, week: number, revalidate: number = REVAL
 export const getWinnersBracket = (id: string, revalidate: number = REVAL.live) =>
   fetchJson<BracketGame[]>(`${V1}/league/${id}/winners_bracket`, revalidate);
 
+export const getLosersBracket = (id: string, revalidate: number = REVAL.live) =>
+  fetchJson<BracketGame[]>(`${V1}/league/${id}/losers_bracket`, revalidate);
+
 export const getTransactions = (id: string, week: number, revalidate: number = REVAL.live) =>
   fetchJson<SleeperTransaction[]>(`${V1}/league/${id}/transactions/${week}`, revalidate);
 

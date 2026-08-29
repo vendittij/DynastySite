@@ -16,6 +16,7 @@ const NAV = [
   ['/trades', 'Trades'],
   ['/records', 'Records'],
   ['/rules', 'Rules'],
+  ['/punishments', 'Punishments'],
 ] as const;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

@@ -1,9 +1,42 @@
 import Link from 'next/link';
-import { getNflState, getMatchups, getRosters, getUsers } from '@/lib/sleeper/client';
-import { getCurrentLeague, getTrades, getDraftContext, getScoredProjections } from '@/lib/data';
+import { getNflState, getMatchups, getRosters, getUsers, getLosersBracket } from '@/lib/sleeper/client';
+import { getCurrentLeague, getTrades, getDraftContext, getScoredProjections, getAllSeasonInputs } from '@/lib/data';
 import { buildStandings, playoffSeeds } from '@/lib/standings';
+import { playoffFinishes } from '@/lib/bracket';
 import { teamOptimal, pairings } from '@/lib/projections';
 import { sideSummary } from '@/lib/trades';
+import { REVAL } from '@/lib/sleeper/client';
+
+interface Honoree {
+  season: string;
+  name: string;
+  ownerName: string;
+  userId: string;
+}
+
+/** Champion and Sacko (overall last place) of the most recent completed season. */
+async function lastSeasonHonors(): Promise<{ champion: Honoree | null; sacko: Honoree | null }> {
+  try {
+    const { chain, seasons } = await getAllSeasonInputs();
+    const last = [...seasons].filter((s) => s.throughWeek >= 18).at(-1);
+    const league = chain.find((l) => l.season === last?.season);
+    if (!last || !league) return { champion: null, sacko: null };
+    const standings = buildStandings(last.rosters, last.users);
+    const honoree = (rosterId: number | undefined): Honoree | null => {
+      const t = standings.find((s) => s.rosterId === rosterId);
+      return t ? { season: last.season, name: t.name, ownerName: t.ownerName, userId: t.userId } : null;
+    };
+    const champFinishes = playoffFinishes(last.bracket);
+    const champRoster = Number(Object.entries(champFinishes).find(([, p]) => p === 1)?.[0]);
+    // The losers bracket's placement games mirror the winners bracket; its worst
+    // finisher (highest place value) lost the Toilet Bowl — the Sacko.
+    const loserFinishes = playoffFinishes(await getLosersBracket(league.league_id, REVAL.frozen));
+    const worst = Object.entries(loserFinishes).sort((a, b) => b[1] - a[1])[0];
+    return { champion: honoree(champRoster), sacko: honoree(worst ? Number(worst[0]) : undefined) };
+  } catch {
+    return { champion: null, sacko: null };
+  }
+}
 
 export const revalidate = 300;
 
@@ -41,12 +74,14 @@ export default async function Home() {
   const games = pairings(matchups);
 
   // Each side widget degrades on its own — a draft-teaser failure must not 500 the page.
-  const [tradesResult, draftResult] = await Promise.allSettled([
+  const [tradesResult, draftResult, honorsResult] = await Promise.allSettled([
     getTrades([league], state),
     getDraftContext(),
+    lastSeasonHonors(),
   ]);
   const trades = tradesResult.status === 'fulfilled' ? tradesResult.value : [];
   const draft = draftResult.status === 'fulfilled' ? draftResult.value : null;
+  const honors = honorsResult.status === 'fulfilled' ? honorsResult.value : { champion: null, sacko: null };
 
   const divisions = [...new Set(standings.map((t) => t.division))].sort((a, b) => a - b);
 
@@ -71,6 +106,33 @@ export default async function Home() {
           ))}
         </div>
       </section>
+
+      {(honors.champion || honors.sacko) && (
+        <section className="grid grid-cols-2 gap-2">
+          {honors.champion && (
+            <div className="card flex items-baseline justify-between gap-2">
+              <span className="text-sm">
+                🏆 <span className="text-xs uppercase tracking-widest text-sage-400">{honors.champion.season} Champion</span>{' '}
+                <Link href={`/teams/${honors.champion.userId}`} className="font-bold text-gold-400 hover:underline">
+                  {honors.champion.name}
+                </Link>{' '}
+                <span className="text-xs text-sage-400">{honors.champion.ownerName}</span>
+              </span>
+            </div>
+          )}
+          {honors.sacko && (
+            <div className="card flex items-baseline justify-between gap-2">
+              <span className="text-sm">
+                🚽 <span className="text-xs uppercase tracking-widest text-sage-400">{honors.sacko.season} Sacko</span>{' '}
+                <Link href={`/teams/${honors.sacko.userId}`} className="font-bold hover:underline">
+                  {honors.sacko.name}
+                </Link>{' '}
+                <span className="text-xs text-sage-400">{honors.sacko.ownerName}</span>
+              </span>
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="lg:col-span-2">
@@ -119,8 +181,8 @@ export default async function Home() {
               shown are spaced out (justify-between) to uniformly fill that height. */}
           <div className="relative min-h-0 flex-1">
             <div className="space-y-2 lg:absolute lg:inset-0 lg:flex lg:flex-col lg:justify-between lg:space-y-0 lg:gap-2 lg:overflow-hidden">
-              {trades.slice(0, 3).map((t) => (
-                <div key={t.id} className="card text-xs">
+              {trades.slice(0, 4).map((t) => (
+                <div key={t.id} className="card card-tight text-xs">
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
                       <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}

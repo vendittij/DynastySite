@@ -25,6 +25,7 @@ body {
   border-radius: 4px;
   padding: 1rem;
 }
+.card-tight { padding: 0.5rem; }
 
 .section-title {
   font-family: var(--font-display);
