@@ -56,7 +56,8 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   }
 
   const groups: [string, string[] | null][] = [
-    ['Starters', roster.starters],
+    // Sleeper marks empty starter slots with the literal id "0" — don't render those.
+    ['Starters', (roster.starters ?? []).filter((id) => id !== '0')],
     ['Bench', (roster.players ?? []).filter(
       (p) => !roster.starters?.includes(p) && !roster.taxi?.includes(p) && !roster.reserve?.includes(p),
     )],
