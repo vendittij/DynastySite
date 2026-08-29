@@ -65,4 +65,30 @@ describe('targetDraftSeason', () => {
     expect(targetDraftSeason('2026', 'complete')).toBe('2027');
     expect(targetDraftSeason('2027', 'pre_draft')).toBe('2027');
   });
+  it('throws on a non-numeric season instead of returning "NaN"', () => {
+    expect(() => targetDraftSeason('', 'complete')).toThrow(/bad season/);
+  });
+});
+
+describe('draftOrder guards', () => {
+  const t = (rosterId: number, playoffFinish: number | null): DraftOrderTeam => ({
+    rosterId, wins: rosterId, maxPf: 2000 + rosterId, playoffFinish,
+  });
+
+  it('throws on a partial finishes map instead of misclassifying teams', () => {
+    const teams = Array.from({ length: 12 }, (_, i) =>
+      t(i + 1, i === 11 ? 1 : i === 10 ? 2 : null), // only champ + runner-up known
+    );
+    expect(() => draftOrder(teams)).toThrow(/partition/);
+  });
+
+  it('throws when a team would be silently dropped by an out-of-range finish', () => {
+    const finishes: (number | null)[] = [null, null, null, null, null, null, 5, 6, 4, 3, 2, 7];
+    const teams = finishes.map((f, i) => t(i + 1, f));
+    expect(() => draftOrder(teams)).toThrow(/partition/);
+  });
+
+  it('throws when not given exactly 12 teams', () => {
+    expect(() => draftOrder([t(1, null)])).toThrow(/expected 12 teams/);
+  });
 });
