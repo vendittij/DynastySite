@@ -72,7 +72,7 @@ export default async function History() {
     const seasonSpan = firstSeason === lastSeason ? firstSeason : `${firstSeason}–${lastSeason}`;
     const min = Math.min(...values);
     const max = Math.max(...values);
-    const label = `Weekly PF, ${seasonSpan}, min ${min.toFixed(1)}, max ${max.toFixed(1)}`;
+    const label = `Weekly PF trend (5-game avg), ${seasonSpan}, min ${min.toFixed(1)}, max ${max.toFixed(1)}`;
     weeklyPFByOwner.set(userId, { values, label });
   }
 

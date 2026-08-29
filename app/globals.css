@@ -99,8 +99,11 @@ a { transition: color 0.15s ease; }
   background: linear-gradient(160deg, var(--color-brass-hi), var(--color-brass-lo));
 }
 
-/* Card lift-on-hover; border-color shift runs regardless of motion preference. */
+/* Card lift-on-hover; border-color shift runs regardless of motion preference.
+   display: block because this often sits on a <Link> — transform is a no-op on
+   inline elements, which silently kills the lift. */
 .card-hover {
+  display: block;
   transition: border-color 0.15s ease;
 }
 .card-hover:hover { border-color: var(--color-brass-lo); }
