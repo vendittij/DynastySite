@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeDoc } from '@/lib/docs';
+import { sanitizeDoc, splitSections } from '@/lib/docs';
 
 // Shaped like Google Docs' HTML export: formatting via generated classes in a
 // <style> block, links wrapped in the google.com/url redirector.
@@ -34,5 +34,41 @@ describe('sanitizeDoc', () => {
     expect(out).toContain('<li>');
     expect(out).toContain('href="https://sleeper.com/leagues"');
     expect(out).not.toContain('google.com/url');
+  });
+
+  it('strips tables when asked (the dues table)', () => {
+    const withTable = GOOGLE_EXPORT.replace(
+      '<ul class="c6">',
+      '<table><tr><td>Jacob</td><td>No</td></tr></table><ul class="c6">',
+    );
+    expect(sanitizeDoc(withTable)).toContain('<table>');
+    expect(sanitizeDoc(withTable, { stripTables: true })).not.toContain('<table');
+  });
+
+  it('drops paragraphs that sanitize down to nothing', () => {
+    expect(sanitizeDoc('<body><p><span class="c3"></span></p><p><span class="c3">real</span></p></body>')).toBe(
+      '<p><span>real</span></p>',
+    );
+  });
+});
+
+describe('splitSections', () => {
+  const html =
+    '<p><strong>Rules for the Upcoming Season</strong></p>' +
+    '<p><span>Scoring:</span></p><ul><li>quarter PPR</li></ul>' +
+    '<p><span>Trades:</span></p><p>push through immediately</p>';
+
+  it('splits on short colon-label paragraphs and drops the doc title', () => {
+    const sections = splitSections(html);
+    expect(sections.map((s) => s.heading)).toEqual(['Scoring', 'Trades']);
+    expect(sections[0].html).toContain('quarter PPR');
+    expect(sections[1].html).toContain('push through');
+  });
+
+  it('keeps a long headingless preamble', () => {
+    const preamble = `<p>${'long intro text '.repeat(10)}</p>`;
+    const sections = splitSections(preamble + html);
+    expect(sections[0].heading).toBeNull();
+    expect(sections).toHaveLength(3);
   });
 });

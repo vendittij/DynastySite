@@ -6,11 +6,18 @@ export interface LeagueDoc {
   key: string;
   title: string;
   docId: string;
+  /** Drop <table> blocks entirely (e.g. the rules doc's dues-paid roster). */
+  stripTables?: boolean;
 }
 
 /** The league's living documents, maintained by the co-commissioner in Google Docs. */
 export const LEAGUE_DOCS: LeagueDoc[] = [
-  { key: 'rules', title: 'League Rules', docId: '1cqWFml2VGACcsPGSiw-LU2WZK7yV1mf_dnnJ8pqRMsE' },
+  {
+    key: 'rules',
+    title: 'League Rules',
+    docId: '1cqWFml2VGACcsPGSiw-LU2WZK7yV1mf_dnnJ8pqRMsE',
+    stripTables: true,
+  },
   { key: 'punishments', title: 'The Punishment Menu', docId: '1E2wwJ8q-10YZihdc_jKTw5N3DTl4fz3JEfzxwkkciPo' },
 ];
 
@@ -22,7 +29,7 @@ export const docUrl = (docId: string) => `https://docs.google.com/document/d/${d
  * classes, then strip everything down to a safe, theme-stylable whitelist.
  * Exported for tests; pages should use getDocHtml.
  */
-export function sanitizeDoc(raw: string): string {
+export function sanitizeDoc(raw: string, opts: { stripTables?: boolean } = {}): string {
   const styleBlock = raw.match(/<style[^>]*>([\s\S]*?)<\/style>/i)?.[1] ?? '';
   const bold = new Set<string>();
   const italic = new Set<string>();
@@ -32,9 +39,10 @@ export function sanitizeDoc(raw: string): string {
     if (/font-style:\s*italic/.test(m[2])) italic.add(m[1]);
     if (/text-decoration:\s*underline/.test(m[2])) underline.add(m[1]);
   }
-  const body = raw.replace(/^[\s\S]*?<body[^>]*>/i, '').replace(/<\/body>[\s\S]*$/i, '');
+  let body = raw.replace(/^[\s\S]*?<body[^>]*>/i, '').replace(/<\/body>[\s\S]*$/i, '');
+  if (opts.stripTables) body = body.replace(/<table[\s\S]*?<\/table>/gi, '');
 
-  return sanitizeHtml(body, {
+  const clean = sanitizeHtml(body, {
     allowedTags: [
       'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'br', 'hr',
       'ul', 'ol', 'li', 'b', 'strong', 'i', 'em', 'u', 's', 'a',
@@ -64,19 +72,57 @@ export function sanitizeDoc(raw: string): string {
       },
     },
   });
+  // Drop paragraphs that sanitized down to nothing — Google exports lots of them.
+  return clean.replace(/<p>(?:<(?:span|strong|em|u)><\/(?:span|strong|em|u)>|&nbsp;|\s)*<\/p>/g, '');
+}
+
+export interface DocSection {
+  heading: string | null;
+  html: string;
+}
+
+const textOf = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+
+/**
+ * Split sanitized doc HTML into sections. The rules doc marks sections with
+ * short standalone paragraphs ending in a colon ("Scoring:", "Trades:", ...) —
+ * not headings — so split on that shape. A short leading chunk (the doc's own
+ * title) and empty-bodied sections are dropped.
+ */
+export function splitSections(html: string): DocSection[] {
+  const label = /<p>(?:<(?:span|strong)>)?([^<:]{1,40}):\s*(?:<\/(?:span|strong)>)?<\/p>/g;
+  const sections: DocSection[] = [];
+  let heading: string | null = null;
+  let start = 0;
+  for (const m of html.matchAll(label)) {
+    sections.push({ heading, html: html.slice(start, m.index) });
+    heading = m[1].trim();
+    start = (m.index ?? 0) + m[0].length;
+  }
+  sections.push({ heading, html: html.slice(start) });
+  return sections.filter((s, i) => {
+    const text = textOf(s.html);
+    if (i === 0 && s.heading === null) return text.length > 100; // the doc's own title
+    return text.length > 0;
+  });
 }
 
 /** Sanitized HTML for one doc, cached so Google is hit at most hourly. */
-export async function getDocHtml(docId: string): Promise<string> {
+export async function getDocHtml(doc: LeagueDoc): Promise<string> {
   return cachedCall(
     async () => {
-      const res = await fetch(`https://docs.google.com/document/d/${docId}/export?format=html`, {
+      const res = await fetch(`https://docs.google.com/document/d/${doc.docId}/export?format=html`, {
         next: { revalidate: REVAL.state },
       });
-      if (!res.ok) throw new Error(`Google Doc export ${res.status}: ${docId}`);
-      return sanitizeDoc(await res.text());
+      if (!res.ok) throw new Error(`Google Doc export ${res.status}: ${doc.docId}`);
+      return sanitizeDoc(await res.text(), { stripTables: doc.stripTables });
     },
-    ['google-doc', docId],
+    ['google-doc', doc.docId, doc.stripTables ? 'no-tables' : 'full'],
     REVAL.state,
   );
+}
+
+/** Sectioned view of a doc (see splitSections). */
+export async function getDocSections(doc: LeagueDoc): Promise<DocSection[]> {
+  return splitSections(await getDocHtml(doc));
 }

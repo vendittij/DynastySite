@@ -2,7 +2,7 @@ import { getDocHtml, docUrl, type LeagueDoc } from '@/lib/docs';
 
 /** One mirrored Google Doc, sanitized and themed. Fails soft to a source link. */
 export default async function DocSection({ doc }: { doc: LeagueDoc }) {
-  const html = await getDocHtml(doc.docId).catch(() => null);
+  const html = await getDocHtml(doc).catch(() => null);
   return (
     <div className="space-y-8">
       <section>
