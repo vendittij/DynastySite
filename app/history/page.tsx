@@ -84,7 +84,7 @@ export default async function History() {
               <tr>
                 <th></th>
                 {owners.map((o) => (
-                  <th key={o.userId} className="max-w-16 truncate">{o.name}</th>
+                  <th key={o.userId} className="max-w-16 truncate" title={o.name}>{o.name}</th>
                 ))}
               </tr>
             </thead>
