@@ -2,12 +2,13 @@ import {
   getLeague, getRosters, getUsers, getMatchups, getWinnersBracket, getTransactions,
   getTradedPicks, getDrafts, getNflState, getUserLeagues, getProjections, REVAL,
 } from '@/lib/sleeper/client';
-import type { NflState, SleeperLeague, TradedPick } from '@/lib/sleeper/types';
+import type { NflState, SleeperLeague, SleeperRoster, TradedPick } from '@/lib/sleeper/types';
 import type { SeasonInput } from '@/lib/history';
 import type { SeasonTrades } from '@/lib/trades';
 import { buildStandings, playoffSeeds, type TeamStanding } from '@/lib/standings';
 import { playoffFinishes } from '@/lib/bracket';
-import { scoreProjections, teamOptimal, pairings, projectSeason, type SeasonLine } from '@/lib/projections';
+import { scoreStats } from '@/lib/scoring';
+import { teamOptimal, pairings, projectSeason, type SeasonLine } from '@/lib/projections';
 import { draftOrder, targetDraftSeason, type DraftOrderTeam } from '@/lib/draft-order';
 
 export const ANCHOR_LEAGUE_ID = '1334414791476801536';
@@ -18,12 +19,16 @@ export async function getCurrentLeague(): Promise<SleeperLeague> {
   let league = await getLeague(ANCHOR_LEAGUE_ID);
   for (let hops = 0; hops < 10; hops++) {
     const nextSeason = String(parseInt(league.season, 10) + 1);
-    const users = await getUsers(league.league_id);
+    // Rollover detection only matters ~once a year — cache these checks for an hour.
+    const users = await getUsers(league.league_id, REVAL.state);
     let candidates: SleeperLeague[] = [];
     try {
       candidates = await getUserLeagues(users[0].user_id, nextSeason);
-    } catch {
-      return league; // next season not queryable yet
+    } catch (e) {
+      // Could be "season doesn't exist yet" OR a transient failure — either way,
+      // staying on the known league is safe and self-heals on the next revalidation.
+      console.warn(`getCurrentLeague: could not check season ${nextSeason}`, e);
+      return league;
     }
     const next = candidates.find((l) => l.previous_league_id === league.league_id);
     if (!next) return league;
@@ -105,9 +110,47 @@ export async function getSeasonTrades(chain: SleeperLeague[], state: NflState): 
         getUsers(lg.league_id, reval),
         ...weeks.map((w) => getTransactions(lg.league_id, w, reval)),
       ]);
-      return { season: lg.season, transactions: txByWeek.flat(), rosters, users };
+      return {
+        season: lg.season,
+        // Only completed trades matter downstream — drop waiver/FA noise early.
+        transactions: txByWeek
+          .flat()
+          .filter((t) => t.type === 'trade' && t.status === 'complete'),
+        rosters,
+        users,
+      };
     }),
   );
+}
+
+// ---------- Projections ----------
+
+const scoredProjectionsCache = new Map<string, { at: number; data: Map<string, number> }>();
+
+/**
+ * Weekly projections scored with the league's settings and trimmed to rostered
+ * players. Sleeper's raw payload exceeds Next's 2MB per-item data-cache limit, so
+ * the underlying fetch never caches — this per-instance memo keeps warm serverless
+ * instances from refetching ~3MB per week on every render burst.
+ */
+export async function getScoredProjections(
+  league: SleeperLeague,
+  week: number,
+  rosters: SleeperRoster[],
+): Promise<Map<string, number>> {
+  const key = `${league.league_id}:${league.season}:${week}`;
+  const hit = scoredProjectionsCache.get(key);
+  if (hit && Date.now() - hit.at < REVAL.projections * 1000) return hit.data;
+  const proj = await getProjections(league.season, week);
+  const rostered = new Set(rosters.flatMap((r) => r.players ?? []));
+  const data = new Map<string, number>();
+  for (const e of proj) {
+    if (rostered.has(e.player_id)) {
+      data.set(e.player_id, scoreStats(e.stats ?? {}, league.scoring_settings));
+    }
+  }
+  scoredProjectionsCache.set(key, { at: Date.now(), data });
+  return data;
 }
 
 // ---------- Draft context ----------
@@ -144,14 +187,18 @@ export async function getDraftContext(): Promise<DraftContext> {
   // Source season for the order: the season BEFORE the target draft.
   const sourceIsCurrent = targetSeason > current.season;
   const chain = await getLeagueChain(current);
-  const source = sourceIsCurrent
-    ? current
-    : chain.find((l) => String(parseInt(targetSeason, 10) - 1) === l.season) ?? chain.at(-2)!;
+  const sourceSeason = String(parseInt(targetSeason, 10) - 1);
+  const source = sourceIsCurrent ? current : chain.find((l) => l.season === sourceSeason);
+  if (!source) {
+    throw new Error(`getDraftContext: no league found for season ${sourceSeason} in the chain`);
+  }
 
+  // The source season is frozen history whenever it isn't the in-progress season.
+  const sourceReval = source.season < state.league_season ? REVAL.frozen : REVAL.live;
   const [users, rosters, bracket, tradedPicks] = await Promise.all([
-    getUsers(source.league_id),
-    getRosters(source.league_id),
-    getWinnersBracket(source.league_id),
+    getUsers(source.league_id, sourceReval),
+    getRosters(source.league_id, sourceReval),
+    getWinnersBracket(source.league_id, sourceReval),
     getTradedPicks(current.league_id),
   ]);
   const standings = buildStandings(rosters, users);
@@ -165,25 +212,29 @@ export async function getDraftContext(): Promise<DraftContext> {
 
   let provisional = false;
   if (!seasonOver) {
-    // Project remaining regular-season weeks
+    // Project remaining regular-season weeks (weeks are independent — fetch in parallel)
     try {
-      const remaining: { pairs: [number, number][]; optimal: Record<number, number> }[] = [];
       const firstWeek = Math.max(1, throughWeek + 1);
-      for (let w = firstWeek; w <= REGULAR_SEASON_WEEKS; w++) {
-        const [proj, matchups] = await Promise.all([
-          getProjections(source.season, w),
-          getMatchups(source.league_id, w),
-        ]);
-        const scored = scoreProjections(proj, source.scoring_settings);
-        // An empty-but-successful response (projections not yet published) must not
-        // silently blend zeros — treat it like a fetch failure so provisional flips.
-        if (scored.size === 0) throw new Error(`no projections published for week ${w}`);
-        const optimal: Record<number, number> = {};
-        for (const r of rosters) {
-          optimal[r.roster_id] = teamOptimal(r.players, scored, source.roster_positions);
-        }
-        remaining.push({ pairs: pairings(matchups), optimal });
-      }
+      const weeks = Array.from(
+        { length: REGULAR_SEASON_WEEKS - firstWeek + 1 },
+        (_, i) => firstWeek + i,
+      );
+      const remaining = await Promise.all(
+        weeks.map(async (w) => {
+          const [scored, matchups] = await Promise.all([
+            getScoredProjections(source, w, rosters),
+            getMatchups(source.league_id, w, sourceReval),
+          ]);
+          // An empty-but-successful response (projections not yet published) must not
+          // silently blend zeros — treat it like a fetch failure so provisional flips.
+          if (scored.size === 0) throw new Error(`no projections published for week ${w}`);
+          const optimal: Record<number, number> = {};
+          for (const r of rosters) {
+            optimal[r.roster_id] = teamOptimal(r.players, scored, source.roster_positions);
+          }
+          return { pairs: pairings(matchups), optimal };
+        }),
+      );
       lines = projectSeason(lines, remaining);
     } catch {
       provisional = true; // projections unavailable — fall back to base results only

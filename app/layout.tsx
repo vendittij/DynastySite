@@ -25,7 +25,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link
               href="/"
               className="font-display text-2xl font-bold tracking-[0.2em] text-cream-100"
-              style={{ fontFamily: 'var(--font-display)' }}
             >
               DYNASTY
             </Link>

@@ -2501,7 +2501,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link
               href="/"
               className="font-display text-2xl font-bold tracking-[0.2em] text-cream-100"
-              style={{ fontFamily: 'var(--font-display)' }}
             >
               DYNASTY
             </Link>
@@ -2824,7 +2823,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   return (
     <div className="space-y-6">
       <header>
-        <h1 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-bold">
+        <h1 className="font-display text-2xl font-bold">
           {teamName(user, roster.roster_id)}
         </h1>
         <p className="text-sm text-sage-400">
@@ -2975,7 +2974,7 @@ export default async function History() {
             const champ = s.standings.find((t) => t.userId === s.championUserId);
             return (
               <div key={s.season} className="card">
-                <h3 className="mb-1 font-bold" style={{ fontFamily: 'var(--font-display)' }}>
+                <h3 className="font-display mb-1 font-bold">
                   {s.season} {champ ? <span className="text-gold-400">🏆 {champ.name}</span> : <span className="text-sage-400">(in progress)</span>}
                 </h3>
                 <table className="stat-table">
@@ -3066,7 +3065,7 @@ export default async function Draft() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-bold">
+        <h1 className="font-display text-2xl font-bold">
           {ctx.targetSeason} Rookie Draft
         </h1>
         <p className="text-sm text-sage-400">
@@ -3080,7 +3079,7 @@ export default async function Draft() {
 
       <section>
         <h2 className="section-title">First round order</h2>
-        <div className="card">
+        <div className="card overflow-x-auto">
           <table className="stat-table">
             <thead>
               <tr>

@@ -8,10 +8,21 @@ const V1 = 'https://api.sleeper.app/v1';
 /** ISR lifetimes (seconds). frozen = past seasons; live = current-season data. */
 export const REVAL = { frozen: 604800, live: 300, projections: 21600, state: 3600 } as const;
 
+/** Fetch with light retry: transient network errors and 429/5xx get 3 attempts. */
 async function fetchJson<T>(url: string, revalidate: number): Promise<T> {
-  const res = await fetch(url, { next: { revalidate } });
-  if (!res.ok) throw new Error(`Sleeper API ${res.status}: ${url}`);
-  return res.json() as Promise<T>;
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const res = await fetch(url, { next: { revalidate } });
+      if (res.ok) return (await res.json()) as T;
+      lastError = new Error(`Sleeper API ${res.status}: ${url}`);
+      if (res.status < 500 && res.status !== 429) break; // other 4xx: not retryable
+    } catch (e) {
+      lastError = e;
+    }
+    if (attempt < 3) await new Promise((r) => setTimeout(r, 300 * attempt));
+  }
+  throw lastError;
 }
 
 export const getLeague = (id: string, revalidate: number = REVAL.live) =>
