@@ -38,6 +38,14 @@ export interface SeasonTrades {
 
 export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
   const out: NormalizedTrade[] = [];
+  const latest = [...seasons].sort((a, b) => a.season.localeCompare(b.season)).at(-1);
+  const currentName = new Map<string, string>();
+  if (latest) {
+    for (const r of latest.rosters) {
+      const u = latest.users.find((x) => x.user_id === r.owner_id);
+      currentName.set(r.owner_id, teamName(u, r.roster_id));
+    }
+  }
   for (const s of seasons) {
     const userByRoster = new Map(s.rosters.map((r) => [r.roster_id, r.owner_id]));
     const nameByRoster = new Map(
@@ -51,10 +59,11 @@ export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
       const sides = new Map<number, TradeSide>();
       const side = (rosterId: number): TradeSide => {
         if (!sides.has(rosterId)) {
+          const userId = userByRoster.get(rosterId) ?? '';
           sides.set(rosterId, {
             rosterId,
-            userId: userByRoster.get(rosterId) ?? '',
-            name: nameByRoster.get(rosterId) ?? `Roster ${rosterId}`,
+            userId,
+            name: currentName.get(userId) ?? nameByRoster.get(rosterId) ?? `Roster ${rosterId}`,
             players: [], picks: [], faab: 0, faabSent: 0,
           });
         }
@@ -102,10 +111,11 @@ export function filterTrades(
 }
 
 /**
- * One-line summary of what a side received. Pick origins use the team names from
- * the season the trade happened in (intentionally historical — "Picks owned" on
- * team pages uses current names instead). A side that received nothing but sent
- * FAAB says so rather than rendering as empty.
+ * One-line summary of what a side received. The receiving side's own name is
+ * current (matches filters/standings elsewhere); pick origins use the team names
+ * from the season the trade happened in (intentionally historical — "Picks owned"
+ * on team pages uses current names instead). A side that received nothing but
+ * sent FAAB says so rather than rendering as empty.
  */
 export function sideSummary(s: TradeSide): string {
   const parts = [

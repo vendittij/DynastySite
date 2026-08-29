@@ -21,6 +21,18 @@ export interface SeasonInput {
   throughWeek: number;
 }
 
+/** userId -> team name from the most recent season in the input. */
+export function latestTeamNames(seasons: SeasonInput[]): Map<string, string> {
+  const latest = [...seasons].sort((a, b) => a.season.localeCompare(b.season)).at(-1);
+  const names = new Map<string, string>();
+  if (!latest) return names;
+  for (const u of latest.users) {
+    const rosterId = latest.rosters.find((r) => r.owner_id === u.user_id)?.roster_id ?? 0;
+    names.set(u.user_id, teamName(u, rosterId));
+  }
+  return names;
+}
+
 export interface GameResult {
   season: string;
   week: number;
@@ -38,6 +50,7 @@ export interface GameResult {
 /** Every counted game (regular season + winners bracket), one entry per team per game. */
 export function allGames(seasons: SeasonInput[]): GameResult[] {
   const out: GameResult[] = [];
+  const currentName = latestTeamNames(seasons);
   for (const s of seasons) {
     const userByRoster = new Map(s.rosters.map((r) => [r.roster_id, r.owner_id]));
     const nameByRoster = new Map(
@@ -73,11 +86,13 @@ export function allGames(seasons: SeasonInput[]): GameResult[] {
             week,
             rosterId: me.roster_id,
             userId: userByRoster.get(me.roster_id) ?? '',
-            name: nameByRoster.get(me.roster_id) ?? `Roster ${me.roster_id}`,
+            name: currentName.get(userByRoster.get(me.roster_id) ?? '')
+              ?? nameByRoster.get(me.roster_id) ?? `Roster ${me.roster_id}`,
             points: me.points,
             oppRosterId: opp.roster_id,
             oppUserId: userByRoster.get(opp.roster_id) ?? '',
-            oppName: nameByRoster.get(opp.roster_id) ?? `Roster ${opp.roster_id}`,
+            oppName: currentName.get(userByRoster.get(opp.roster_id) ?? '')
+              ?? nameByRoster.get(opp.roster_id) ?? `Roster ${opp.roster_id}`,
             oppPoints: opp.points,
             playoff: isPlayoff,
           });
