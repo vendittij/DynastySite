@@ -7,3 +7,9 @@ next-env.d.ts
 .vercel
 .vercel/
 .playwright-mcp/
+# impeccable tooling — local only
+.claude/
+.github/agents/
+.github/hooks/
+.github/skills/
+.impeccable/
