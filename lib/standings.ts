@@ -48,9 +48,11 @@ export function buildStandings(
 export function playoffSeeds(standings: TeamStanding[], playoffTeams: number): TeamStanding[] {
   const winners = new Map<number, TeamStanding>();
   for (const t of standings) if (!winners.has(t.division)) winners.set(t.division, t);
-  const divisionWinners = [...winners.values()].sort((a, b) => b.wins - a.wins || b.pf - a.pf);
+  const divisionWinners = [...winners.values()]
+    .sort((a, b) => b.wins - a.wins || b.pf - a.pf)
+    .slice(0, playoffTeams);
   const wildcards = standings
     .filter((t) => !divisionWinners.includes(t))
-    .slice(0, playoffTeams - divisionWinners.length);
+    .slice(0, Math.max(0, playoffTeams - divisionWinners.length));
   return [...divisionWinners, ...wildcards];
 }

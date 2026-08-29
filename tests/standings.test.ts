@@ -33,4 +33,9 @@ describe('playoffSeeds', () => {
     expect(new Set(seeds.map((t) => t.rosterId))).toEqual(bracketTeams);
     expect(seeds.slice(0, 2).map((t) => t.rosterId).sort((a, b) => a - b)).toEqual([2, 12]);
   });
+
+  it('fails safe when playoff spots are fewer than division winners', () => {
+    const seeds = playoffSeeds(buildStandings(rosters, users), 2);
+    expect(seeds).toHaveLength(2);
+  });
 });
