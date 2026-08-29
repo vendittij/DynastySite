@@ -1,0 +1,38 @@
+import { describe, it, expect } from 'vitest';
+import { sanitizeDoc } from '@/lib/docs';
+
+// Shaped like Google Docs' HTML export: formatting via generated classes in a
+// <style> block, links wrapped in the google.com/url redirector.
+const GOOGLE_EXPORT = `<html><head><style type="text/css">.c1{font-weight:700}.c2{font-style:italic}.c3{color:#000000;font-weight:400}.c4{text-decoration:underline}</style></head><body class="doc">
+<h1 class="c9"><span class="c3">The Rules</span></h1>
+<p class="c5"><span class="c1">Bold text</span> and <span class="c2">italic text</span> and <span class="c4">underlined</span>.</p>
+<ul class="c6"><li class="c7"><span class="c3">First bullet</span></li></ul>
+<p><span class="c3"><a class="c8" href="https://www.google.com/url?q=https%3A%2F%2Fsleeper.com%2Fleagues&amp;sa=D">league link</a></span></p>
+<script>alert('xss')</script>
+<p style="color:red" onclick="alert(1)"><span class="c3">styled</span></p>
+</body></html>`;
+
+describe('sanitizeDoc', () => {
+  const out = sanitizeDoc(GOOGLE_EXPORT);
+
+  it('strips scripts, styles, and event handlers', () => {
+    expect(out).not.toContain('<script');
+    expect(out).not.toContain('alert(');
+    expect(out).not.toContain('onclick');
+    expect(out).not.toContain('style=');
+    expect(out).not.toContain('class=');
+  });
+
+  it('recovers bold/italic/underline from Google class styles', () => {
+    expect(out).toContain('<strong>Bold text</strong>');
+    expect(out).toContain('<em>italic text</em>');
+    expect(out).toContain('<u>underlined</u>');
+  });
+
+  it('keeps structure and unwraps redirected links', () => {
+    expect(out).toContain('<h1>');
+    expect(out).toContain('<li>');
+    expect(out).toContain('href="https://sleeper.com/leagues"');
+    expect(out).not.toContain('google.com/url');
+  });
+});

@@ -28,7 +28,7 @@ const REGULAR_SEASON_WEEKS = 14;
 // for up to one revalidate window after a deploy.
 const CACHE_VERSION = 'v2';
 
-async function cachedCall<T>(
+export async function cachedCall<T>(
   fn: () => Promise<T>,
   keys: string[],
   revalidate: number,
