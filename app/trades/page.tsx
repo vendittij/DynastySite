@@ -2,7 +2,6 @@ import Link from 'next/link';
 import { getAllSeasonInputs, getTrades } from '@/lib/data';
 import { filterTrades } from '@/lib/trades';
 import type { TradeSide } from '@/lib/trades';
-import { teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
 
 // searchParams makes this route dynamic (rendered per request); page-level ISR does
@@ -22,10 +21,7 @@ export default async function Trades({
 
   const latest = seasons.at(-1)!;
   const owners = latest.users
-    .map((u) => ({
-      userId: u.user_id,
-      name: teamName(u, latest.rosters.find((r) => r.owner_id === u.user_id)?.roster_id ?? 0),
-    }))
+    .map((u) => ({ userId: u.user_id, name: u.display_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const years = chain.map((l) => l.season).reverse();
 

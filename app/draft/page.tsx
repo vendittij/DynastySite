@@ -42,7 +42,7 @@ export default async function Draft() {
                     )}
                   </td>
                   <td className={p.ownerRosterId !== p.originalRosterId ? 'text-gold-400' : ''}>
-                    {p.ownerRosterId !== p.originalRosterId ? p.ownerName : '—'}
+                    {p.ownerUser}
                   </td>
                   <td>{p.wins}-{p.losses}</td>
                   <td>{p.pick <= 8 ? `${winBucket(p.wins) * 3}–${winBucket(p.wins) * 3 + 2}` : 'playoff'}</td>
@@ -69,9 +69,11 @@ export default async function Draft() {
                     <tr key={p.pick}>
                       <td className="w-12 text-sage-400">{ri + 1}.{String(p.pick).padStart(2, '0')}</td>
                       <td>
-                        {p.ownerName}
+                        <span className={p.ownerRosterId !== p.originalRosterId ? 'text-gold-400' : ''}>
+                          {p.ownerUser}
+                        </span>
                         {p.ownerRosterId !== p.originalRosterId && (
-                          <span className="text-sage-400"> via {p.originalName}</span>
+                          <span className="text-sage-400"> via {p.originalOwner}</span>
                         )}
                       </td>
                     </tr>
