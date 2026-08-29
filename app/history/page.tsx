@@ -55,7 +55,7 @@ export default async function History() {
           <h2 className="section-title">Season by season</h2>
           {summaries.length > 4 && (
             <Link href="/history/seasons" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
-              View all {summaries.length} seasons →
+              View all seasons →
             </Link>
           )}
         </div>
