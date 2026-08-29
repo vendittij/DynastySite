@@ -38,6 +38,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   const nextSeasons = [1, 2, 3].map((i) => String(parseInt(current.season, 10) + i));
   const nameByRoster = new Map(standings.map((t) => [t.rosterId, t.name]));
   const picksOwned: { season: string; round: number; via: string | null }[] = [];
+  const picksOwed: { season: string; round: number; to: string | null }[] = [];
   for (const season of nextSeasons) {
     for (let round = 1; round <= 4; round++) {
       for (const orig of standings) {
@@ -49,6 +50,12 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
           picksOwned.push({
             season, round,
             via: orig.rosterId === roster.roster_id ? null : nameByRoster.get(orig.rosterId) ?? null,
+          });
+        }
+        if (orig.rosterId === roster.roster_id && ownerRoster !== roster.roster_id) {
+          picksOwed.push({
+            season, round,
+            to: nameByRoster.get(ownerRoster) ?? null,
           });
         }
       }
@@ -119,6 +126,21 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
                 </li>
               ))}
             </ul>
+          </div>
+          <div className="card">
+            <h2 className="section-title">Picks owed</h2>
+            {picksOwed.length === 0 ? (
+              <p className="text-sm text-sage-400">None — all own picks in hand.</p>
+            ) : (
+              <ul className="text-sm">
+                {picksOwed.map((p, i) => (
+                  <li key={i}>
+                    {p.season} round {p.round}
+                    {p.to ? <span className="text-sage-400"> · to {p.to}</span> : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
           <div>
             <h2 className="section-title">Trade history ({trades.length})</h2>
