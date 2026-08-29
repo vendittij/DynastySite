@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { optimalLineup, type LineupPlayer } from '@/lib/lineup';
 
 const P = (playerId: string, position: string, points: number): LineupPlayer => ({
@@ -46,5 +46,13 @@ describe('optimalLineup', () => {
   it('handles short rosters without crashing', () => {
     const { total } = optimalLineup([P('qb1', 'QB', 10)], LEAGUE_SLOTS);
     expect(total).toBe(10);
+  });
+
+  it('warns and ignores unrecognized slots instead of miscounting', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const { total } = optimalLineup([P('qb1', 'QB', 10)], ['QB', 'IDP']);
+    expect(total).toBe(10);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
   });
 });

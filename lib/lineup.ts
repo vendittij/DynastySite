@@ -26,7 +26,14 @@ export function optimalLineup(
   rosterPositions: string[],
 ): { total: number; starters: LineupPlayer[] } {
   const slots = rosterPositions
-    .filter((p) => p !== 'BN' && ELIGIBILITY[p])
+    .filter((p) => {
+      if (p === 'BN') return false;
+      if (!ELIGIBILITY[p]) {
+        console.warn(`optimalLineup: unrecognized roster slot "${p}" ignored`);
+        return false;
+      }
+      return true;
+    })
     .sort((a, b) => ELIGIBILITY[a].length - ELIGIBILITY[b].length);
   const pool = [...players].sort((a, b) => b.points - a.points);
   const used = new Set<string>();
