@@ -1,6 +1,5 @@
 import sanitizeHtml from 'sanitize-html';
 import { cachedCall } from '@/lib/data';
-import { REVAL } from '@/lib/sleeper/client';
 
 export interface LeagueDoc {
   key: string;
@@ -107,18 +106,26 @@ export function splitSections(html: string): DocSection[] {
   });
 }
 
-/** Sanitized HTML for one doc, cached so Google is hit at most hourly. */
+/**
+ * How stale a mirrored doc may be, in seconds. Kept short — the commish expects
+ * his edits to show up promptly, the export is ~25KB, and this is the ONLY doc
+ * cache layer with a real TTL (the raw fetch below is uncached so freshness
+ * doesn't compound across layers; only the page's own revalidate adds to it).
+ */
+const DOC_REVALIDATE = 300;
+
+/** Sanitized HTML for one doc, cached briefly (see DOC_REVALIDATE). */
 export async function getDocHtml(doc: LeagueDoc): Promise<string> {
   return cachedCall(
     async () => {
       const res = await fetch(`https://docs.google.com/document/d/${doc.docId}/export?format=html`, {
-        next: { revalidate: REVAL.state },
+        cache: 'no-store',
       });
       if (!res.ok) throw new Error(`Google Doc export ${res.status}: ${doc.docId}`);
       return sanitizeDoc(await res.text(), { stripTables: doc.stripTables });
     },
-    ['google-doc', doc.docId, doc.stripTables ? 'no-tables' : 'full'],
-    REVAL.state,
+    ['google-doc', doc.docId, doc.stripTables ? 'no-tables' : 'full', `r${DOC_REVALIDATE}`],
+    DOC_REVALIDATE,
   );
 }
 

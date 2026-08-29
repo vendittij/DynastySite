@@ -1,6 +1,6 @@
 import { LEAGUE_DOCS, getDocSections, docUrl } from '@/lib/docs';
 
-export const revalidate = 3600;
+export const revalidate = 300;
 export const metadata = { title: 'Rules' };
 
 export default async function Rules() {
