@@ -1,23 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import NavLinks from '@/app/NavLinks';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'Dynasty', template: '%s · Dynasty' },
   description: '12-team superflex dynasty league — history, draft order, trades, records',
 };
-
-const NAV = [
-  ['/', 'Home'],
-  ['/teams', 'Teams'],
-  ['/history', 'History'],
-  ['/draft', 'Draft'],
-  ['/trades', 'Trades'],
-  ['/records', 'Record Book'],
-  ['/rules', 'Rules'],
-  ['/punishments', 'Punishments'],
-] as const;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -31,13 +21,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             >
               DYNASTY
             </Link>
-            <div className="flex flex-wrap gap-x-4 text-sm uppercase tracking-widest text-sage-400">
-              {NAV.map(([href, label]) => (
-                <Link key={href} href={href} className="hover:text-gold-400">
-                  {label}
-                </Link>
-              ))}
-            </div>
+            <NavLinks />
           </nav>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>

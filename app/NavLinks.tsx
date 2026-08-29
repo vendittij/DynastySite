@@ -1,0 +1,34 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+
+const NAV = [
+  ['/', 'Home'],
+  ['/teams', 'Teams'],
+  ['/history', 'History'],
+  ['/draft', 'Draft'],
+  ['/trades', 'Trades'],
+  ['/records', 'Record Book'],
+  ['/rules', 'Rules'],
+  ['/punishments', 'Punishments'],
+] as const;
+
+export default function NavLinks() {
+  const pathname = usePathname();
+  const isActive = (href: string) =>
+    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+  return (
+    <div className="flex flex-wrap gap-x-4 text-sm uppercase tracking-widest text-sage-400">
+      {NAV.map(([href, label]) => (
+        <Link
+          key={href}
+          href={href}
+          className={isActive(href) ? 'text-gold-400' : 'hover:text-gold-400'}
+        >
+          {label}
+        </Link>
+      ))}
+    </div>
+  );
+}
