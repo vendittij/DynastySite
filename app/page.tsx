@@ -115,11 +115,11 @@ export default async function Home() {
             </Link>
           </div>
           {/* On lg the list is absolutely positioned so it can't grow the grid row —
-              the standings column alone sets the height and the list scrolls inside it.
-              On smaller screens it flows normally with a fixed cap. */}
+              the standings column alone sets the height. No scrolling: the few cards
+              shown are spaced out (justify-between) to uniformly fill that height. */}
           <div className="relative min-h-0 flex-1">
-            <div className="max-h-96 space-y-2 overflow-y-auto lg:absolute lg:inset-0 lg:max-h-none">
-              {trades.slice(0, 8).map((t) => (
+            <div className="space-y-2 lg:absolute lg:inset-0 lg:flex lg:flex-col lg:justify-between lg:space-y-0 lg:gap-2 lg:overflow-hidden">
+              {trades.slice(0, 3).map((t) => (
                 <div key={t.id} className="card text-xs">
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
