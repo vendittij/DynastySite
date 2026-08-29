@@ -109,16 +109,25 @@ export interface CareerStats {
 
 export function careerStats(seasons: SeasonInput[]): CareerStats[] {
   const byUser = new Map<string, CareerStats>();
-  const latest = seasons[seasons.length - 1];
-  for (const u of latest.users) {
-    byUser.set(u.user_id, {
-      userId: u.user_id,
-      name: u.display_name,
-      seasons: 0, wins: 0, losses: 0, ties: 0, winPct: 0, pf: 0, pa: 0,
-      playoffWins: 0, playoffLosses: 0, playoffApps: 0,
-      championships: 0, runnerUps: 0, bestFinish: null,
-      highWeek: { points: 0, season: '', week: 0 },
-    });
+  // Seed from the UNION of users across all seasons so an owner who later left
+  // the league keeps their historical record; the most recent season's
+  // display name wins.
+  for (const s of [...seasons].sort((a, b) => a.season.localeCompare(b.season))) {
+    for (const u of s.users) {
+      const existing = byUser.get(u.user_id);
+      if (existing) {
+        existing.name = u.display_name;
+        continue;
+      }
+      byUser.set(u.user_id, {
+        userId: u.user_id,
+        name: u.display_name,
+        seasons: 0, wins: 0, losses: 0, ties: 0, winPct: 0, pf: 0, pa: 0,
+        playoffWins: 0, playoffLosses: 0, playoffApps: 0,
+        championships: 0, runnerUps: 0, bestFinish: null,
+        highWeek: { points: 0, season: '', week: 0 },
+      });
+    }
   }
 
   for (const s of seasons) {

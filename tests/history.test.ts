@@ -53,6 +53,28 @@ describe('careerStats', () => {
       expect(s.seasons).toBe(1);
     }
   });
+
+  it('keeps the record of an owner who later left the league', () => {
+    // Synthetic turnover: in a copy of 2022, roster 1 belongs to a departed owner.
+    const old = seasonInput('2022', 18);
+    const departedId = 'departed-owner-id';
+    const oldOwner = old.rosters.find((r) => r.roster_id === 1)!.owner_id;
+    const turnover: typeof old = {
+      ...old,
+      users: old.users.map((u) =>
+        u.user_id === oldOwner ? { ...u, user_id: departedId, display_name: 'Departed' } : u,
+      ),
+      rosters: old.rosters.map((r) =>
+        r.roster_id === 1 ? { ...r, owner_id: departedId } : r,
+      ),
+    };
+    const stats = careerStats([turnover, seasonInput('2025', 18)]);
+    expect(stats).toHaveLength(13); // 12 current owners + 1 departed
+    const departed = stats.find((s) => s.userId === departedId)!;
+    expect(departed.name).toBe('Departed');
+    expect(departed.wins + departed.losses + departed.ties).toBeGreaterThan(0);
+    expect(departed.seasons).toBe(1);
+  });
 });
 
 describe('seasonSummaries', () => {
