@@ -63,6 +63,18 @@ a { transition: color 0.15s ease; }
 /* Padding modifier — must follow the tiers so it wins the cascade on any of them. */
 .card-tight { padding: 0.5rem; }
 
+/* Horizontal-scroll affordance on table cards: edge shadows hint at clipped
+   columns; the `local` cover layers slide with the content and hide each
+   shadow when that end is fully scrolled into view. */
+.card.overflow-x-auto {
+  background:
+    linear-gradient(90deg, var(--color-turf-800) 35%, rgba(22, 36, 28, 0)) left / 40px 100% no-repeat local,
+    linear-gradient(270deg, var(--color-turf-800) 35%, rgba(22, 36, 28, 0)) right / 40px 100% no-repeat local,
+    linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent) left / 16px 100% no-repeat scroll,
+    linear-gradient(270deg, rgba(0, 0, 0, 0.55), transparent) right / 16px 100% no-repeat scroll,
+    var(--color-turf-800);
+}
+
 /* Sacko shame treatment: deliberately shabby vs. the champion's brass plaque. */
 .card-shame {
   background: #131a15;
@@ -201,8 +213,29 @@ a { transition: color 0.15s ease; }
   box-shadow: inset 2px 0 0 var(--color-brass-lo);
 }
 .tr-link:hover .row-anchor { color: var(--color-gold-400); }
-.row-anchor::after { content: ""; position: absolute; inset: 0; }
-.row-anchor:focus-visible::after { outline: 2px solid var(--color-gold-400); outline-offset: -2px; }
+/* z-index lifts the stretched overlay above later-painted sibling cells —
+   without it the focus ring is occluded and collapses to the name cell. */
+.row-anchor::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.row-anchor:focus-visible { outline: none; }
+.row-anchor:focus-visible::after {
+  outline: 2px solid var(--color-gold-400);
+  outline-offset: -2px;
+  background: rgba(233, 189, 94, 0.06);
+}
+
+/* Themed native select (filters). color-scheme keeps the option popup dark. */
+.select {
+  background: var(--color-turf-800);
+  color: var(--color-cream-100);
+  border: 1px solid var(--color-turf-600);
+  border-radius: 4px;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.75rem;
+  text-transform: none;
+  letter-spacing: normal;
+  color-scheme: dark;
+}
+.select:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 1px; }
 
 /* Small pill badge, e.g. "Preseason" next to a section-title. */
 .badge {

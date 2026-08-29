@@ -15,6 +15,13 @@ colors:
   brass-hi: "#f0c66a"
   brass-lo: "#b8862f"
   clay: "#b2543a"
+  silver-hi: "#d9d9d0"
+  silver-lo: "#8f9389"
+  bronze-hi: "#d29a6b"
+  bronze-lo: "#8a5a34"
+  shame-800: "#131a15"
+  shame-600: "#3a4636"
+  dust-400: "#8f8471"
 typography:
   display:
     fontFamily: "Zilla Slab, Georgia, serif"
@@ -40,7 +47,30 @@ typography:
     fontSize: "0.7rem"
     fontWeight: 400
     letterSpacing: "0.1em"
+  micro:
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "0.6rem"
+    fontWeight: 600
+    letterSpacing: "0.14em"
+  medal-numeral:
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "0.65rem"
+    fontWeight: 700
+  tagline:
+    fontFamily: "IBM Plex Sans, system-ui, sans-serif"
+    fontSize: "10px"
+    fontWeight: 400
+    letterSpacing: "0.22em"
+  doc-h1:
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+  doc-h2:
+    fontFamily: "Zilla Slab, Georgia, serif"
+    fontSize: "1.1rem"
+    fontWeight: 700
 rounded:
+  stamp: "2px"
   chip: "3px"
   plaque: "4px"
   card: "6px"
@@ -91,6 +121,8 @@ A single warm metal on deep greens: turf neutrals carry the room, gold/brass car
 
 ### Tertiary
 - **Defeat Clay** (#b2543a, `clay`): the semantic loss color — H2H losing-record cell shading (as rgba), and nothing else. Never a decorative accent.
+- **Runner's Silver** (#d9d9d0 → #8f9389, `silver-hi`/`silver-lo`) and **Third-Place Bronze** (#d29a6b → #8a5a34, `bronze-hi`/`bronze-lo`): medal-chip gradients only, for ranks 2 and 3. Like brass, always a gradient pair, never flat fills, never generic UI.
+- **Shame set**: **Shame Fill** (#131a15, `shame-800`), **Shame Border** (#3a4636, `shame-600`, always dashed), and **Dusty Stamp** (#8f8471, `dust-400`) — the Sacko's materials and nothing else's.
 
 ### Neutral
 - **Turf scale** (#0a110d → #2c4033, `turf-950/900/800/750/700/600`): the room itself. 900 is the page ground (with a radial brass vignette at 5% alpha), 800 the card fill, 750 the featured-card highlight, 700 soft rules and row borders, 600 card borders.
@@ -115,6 +147,8 @@ A single warm metal on deep greens: turf neutrals carry the room, gold/brass car
 - **Body** (400, 1rem, 1.5): running text.
 - **Data** (400, 0.875rem, `tabular-nums`): stat tables — the site's dominant text.
 - **Label** (400, 0.7rem, uppercase, 0.1em tracking, Bench Sage): table headers, the footer, "proj/locked" markers.
+- **Micro** (600, 0.6rem display / 0.65rem medal numerals / 10px tagline): the hardware sizes — stamps, badges, medal digits, the masthead tagline. Never for readable prose.
+- **Doc headings** (700, 1.25rem / 1.1rem): mirrored Google-Docs content only (`.doc-content`).
 
 ### Named Rules
 **The Tabular Rule.** Every numeric column is `font-variant-numeric: tabular-nums` and right-aligned under a right-aligned header (`.num`). Digits align or they don't ship.
@@ -148,7 +182,8 @@ Soft-cornered rectangles at hardware scale: cards 6px, plaque-ish elements (cres
 
 ### Tables
 - **`.stat-table`:** 0.875rem, tabular-nums, sage uppercase headers (nowrap), turf-700 row rules, no outer border (the card provides it), `.num` cells right-aligned.
-- **Clickable rows `.tr-link` + `.row-anchor`:** the name cell's link stretches over the whole row (::after inset 0); hover paints a 6%-alpha gold row tint, a 2px inset brass bar on the left edge, and turns the name gold. Focus-visible draws a gold outline over the row.
+- **Scroll affordance:** `card overflow-x-auto` wrappers carry edge scrolling-shadows (dark 16px gradients under `local` cover layers) so clipped columns announce themselves; the shadow at an end disappears once that end is fully in view.
+- **Clickable rows `.tr-link` + `.row-anchor`:** the name cell's link stretches over the whole row (::after inset 0, z-index 1 so it paints above sibling cells); hover paints a 6%-alpha gold row tint, a 2px inset brass bar on the left edge, and turns the name gold. Focus-visible draws a gold outline plus the same tint across the full row (keyboard-verified, not screenshot-approved).
 - **Heat cells (H2H):** win-rate shading — gold rgba for winning records, clay rgba for losing, alpha 0.08–0.30 scaled by distance from .500; text color never changes.
 
 ### Navigation
@@ -166,6 +201,9 @@ Soft-cornered rectangles at hardware scale: cards 6px, plaque-ish elements (cres
 
 ### More-links `.more-link`
 Small uppercase sage links whose "→" is generated (::after) and nudges 3px right on hover (motion-guarded). Callers pass text only.
+
+### Filter select `.select`
+Themed native `<select>` for filters with more options than a chip row can carry (≥5): turf-800 fill, turf-600 border, 4px plaque radius, `color-scheme: dark` so the option popup stays dark, gold focus outline. Chip-link rows are for ≤6 options (seasons); anything larger collapses into a select.
 
 ## Do's and Don'ts
 

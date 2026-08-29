@@ -122,7 +122,7 @@ export default async function Home() {
             </div>
           )}
           {honors.sacko && (
-            <div className="card-shame flex items-baseline justify-between gap-2">
+            <div className="card-shame flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
               <span className="text-sm">
                 <ToiletIcon className="inline-block align-[-0.125em] text-sage-400" /> <span className="text-xs uppercase tracking-widest text-sage-400">{honors.sacko.season} Sacko</span>{' '}
                 <Link href={`/teams/${honors.sacko.userId}`} className="font-bold hover:underline">

@@ -3,6 +3,7 @@ import { getAllSeasonInputs, getTrades } from '@/lib/data';
 import { filterTrades } from '@/lib/trades';
 import type { TradeSide } from '@/lib/trades';
 import { playerInfo } from '@/lib/players';
+import TeamSelect from '@/app/trades/TeamSelect';
 
 // searchParams makes this route dynamic (rendered per request); page-level ISR does
 // not apply here. The underlying Sleeper fetches still hit Next's data cache with
@@ -49,23 +50,20 @@ export default async function Trades({
           </Link>
         ))}
       </div>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs uppercase tracking-widest">
-        <Link href={link({ season, player })} className={!team ? 'text-gold-400' : 'text-sage-400 hover:text-gold-400'}>
-          All teams
-        </Link>
-        {owners.map((o) => (
-          <Link key={o.userId} href={link({ season, team: o.userId, player })}
-            className={team === o.userId ? 'text-gold-400' : 'text-sage-400 hover:text-gold-400'}>
-            {o.name}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs uppercase tracking-widest">
+        <TeamSelect owners={owners} season={season} team={team} player={player} />
+        {player && (
+          <span>
+            <span className="text-gold-400">Player: {playerInfo(player).n}</span>{' '}
+            <Link href={link({ season, team })} className="text-sage-400 hover:text-gold-400">✕ clear</Link>
+          </span>
+        )}
+        {(season || team || player) && (
+          <Link href="/trades" className="text-sage-400 hover:text-gold-400">
+            ✕ Reset filters
           </Link>
-        ))}
+        )}
       </div>
-      {player && (
-        <div className="text-xs uppercase tracking-widest">
-          <span className="text-gold-400">Player: {playerInfo(player).n}</span>{' '}
-          <Link href={link({ season, team })} className="text-sage-400 hover:text-gold-400">✕ clear</Link>
-        </div>
-      )}
 
       <div className="grid gap-3 md:grid-cols-2">
         {trades.map((t) => (
