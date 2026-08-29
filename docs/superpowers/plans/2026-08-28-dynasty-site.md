@@ -2308,6 +2308,9 @@ export async function getDraftContext(): Promise<DraftContext> {
           getMatchups(source.league_id, w),
         ]);
         const scored = scoreProjections(proj, source.scoring_settings);
+        // An empty-but-successful response (projections not yet published) must not
+        // silently blend zeros — treat it like a fetch failure so provisional flips.
+        if (scored.size === 0) throw new Error(`no projections published for week ${w}`);
         const optimal: Record<number, number> = {};
         for (const r of rosters) {
           optimal[r.roster_id] = teamOptimal(r.players, scored, source.roster_positions);
