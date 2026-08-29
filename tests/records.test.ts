@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { recordBook, streaks } from '@/lib/records';
+import { recordBook, streaks, seasonRecords, teamSeasons } from '@/lib/records';
 import { allGames, type SeasonInput } from '@/lib/history';
 
 const fx = (n: string) => JSON.parse(readFileSync(`tests/fixtures/${n}.json`, 'utf8'));
@@ -72,5 +72,18 @@ describe('recordBook zero-point guard', () => {
     const zero = { ...games[0], points: 0, playoff: false };
     const book = recordBook([...games, zero]);
     expect(book.lowWeek.every((g) => g.points > 0)).toBe(true);
+  });
+});
+
+describe('seasonRecords', () => {
+  it('covers only completed seasons, one row per team', () => {
+    expect(teamSeasons(seasons)).toHaveLength(48); // 4 completed seasons x 12 teams
+  });
+  it('produces sorted, sane top-5 lists with current names', () => {
+    const sr = seasonRecords(seasons);
+    expect(sr.bestSeasons).toHaveLength(5);
+    expect(sr.bestSeasons[0].wins).toBeGreaterThan(sr.worstSeasons[0].wins);
+    expect(sr.mostPoints[0].pf).toBeGreaterThanOrEqual(sr.mostPoints[4].pf);
+    expect(sr.bestSeasons[0].name.length).toBeGreaterThan(0);
   });
 });

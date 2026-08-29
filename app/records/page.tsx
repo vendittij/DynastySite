@@ -1,9 +1,9 @@
 import { getAllSeasonInputs } from '@/lib/data';
-import { allGames } from '@/lib/history';
-import { recordBook, streaks } from '@/lib/records';
+import { allGames, careerStats } from '@/lib/history';
+import { recordBook, streaks, seasonRecords } from '@/lib/records';
 import type { GameResult } from '@/lib/history';
 
-export const revalidate = 3600;
+export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'Records' };
 
 function GameTable({ title, rows, value }: {
@@ -37,6 +37,10 @@ export default async function Records() {
   const games = allGames(seasons);
   const book = recordBook(games);
   const s = streaks(games);
+  const sr = seasonRecords(seasons);
+  const playoff = careerStats(seasons)
+    .filter((c) => c.playoffApps > 0)
+    .sort((a, b) => b.playoffWins - a.playoffWins || a.playoffLosses - b.playoffLosses);
 
   return (
     <div className="space-y-4">
@@ -63,6 +67,65 @@ export default async function Records() {
                   <td>{x.name}</td>
                   <td className="font-bold text-sage-400">{x.length}L</td>
                   <td className="text-sage-400">{x.from.season} wk {x.from.week} → {x.to.season} wk {x.to.week}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="card">
+          <h2 className="section-title">Best season records</h2>
+          <table className="stat-table">
+            <tbody>
+              {sr.bestSeasons.map((t, i) => (
+                <tr key={`b${i}`}>
+                  <td className="w-6 text-sage-400">{i + 1}</td>
+                  <td>{t.name}</td>
+                  <td className="font-bold text-gold-400">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
+                  <td className="text-sage-400">{t.season}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="card">
+          <h2 className="section-title">Worst season records</h2>
+          <table className="stat-table">
+            <tbody>
+              {sr.worstSeasons.map((t, i) => (
+                <tr key={`ws${i}`}>
+                  <td className="w-6 text-sage-400">{i + 1}</td>
+                  <td>{t.name}</td>
+                  <td className="font-bold text-sage-400">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
+                  <td className="text-sage-400">{t.season}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="card">
+          <h2 className="section-title">Most points in a season</h2>
+          <table className="stat-table">
+            <tbody>
+              {sr.mostPoints.map((t, i) => (
+                <tr key={`mp${i}`}>
+                  <td className="w-6 text-sage-400">{i + 1}</td>
+                  <td>{t.name}</td>
+                  <td className="font-bold text-gold-400">{t.pf.toFixed(1)}</td>
+                  <td className="text-sage-400">{t.season}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="card">
+          <h2 className="section-title">Playoff records (all-time)</h2>
+          <table className="stat-table">
+            <tbody>
+              {playoff.map((c) => (
+                <tr key={c.userId}>
+                  <td>{c.name}</td>
+                  <td className="font-bold text-gold-400">{c.playoffWins}-{c.playoffLosses}</td>
+                  <td className="text-sage-400">{c.playoffApps} apps · {c.championships} 🏆</td>
                 </tr>
               ))}
             </tbody>

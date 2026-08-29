@@ -1,5 +1,5 @@
-import { round2 } from '@/lib/util';
-import type { GameResult } from '@/lib/history';
+import { round2, combinePoints } from '@/lib/util';
+import { latestTeamNames, type SeasonInput, type GameResult } from '@/lib/history';
 
 export interface MarginGame extends GameResult {
   margin: number;
@@ -75,5 +75,48 @@ export function streaks(games: GameResult[]): { win: Streak[]; loss: Streak[] } 
   return {
     win: best((g) => g.points > g.oppPoints),
     loss: best((g) => g.points < g.oppPoints),
+  };
+}
+
+export interface TeamSeason {
+  season: string;
+  userId: string;
+  name: string;
+  wins: number;
+  losses: number;
+  ties: number;
+  pf: number;
+}
+
+/** One row per team per COMPLETED season, labeled with current team names. */
+export function teamSeasons(seasons: SeasonInput[]): TeamSeason[] {
+  const names = latestTeamNames(seasons);
+  const out: TeamSeason[] = [];
+  for (const s of seasons) {
+    if (s.throughWeek < 18) continue;
+    for (const r of s.rosters) {
+      out.push({
+        season: s.season,
+        userId: r.owner_id,
+        name: names.get(r.owner_id) ?? `Roster ${r.roster_id}`,
+        wins: r.settings.wins,
+        losses: r.settings.losses,
+        ties: r.settings.ties,
+        pf: combinePoints(r.settings.fpts, r.settings.fpts_decimal),
+      });
+    }
+  }
+  return out;
+}
+
+const winPct = (t: TeamSeason) =>
+  (t.wins + t.ties / 2) / Math.max(1, t.wins + t.losses + t.ties);
+
+export function seasonRecords(seasons: SeasonInput[]) {
+  const rows = teamSeasons(seasons);
+  return {
+    bestSeasons: top(rows, winPct, 'desc'),
+    worstSeasons: top(rows, winPct, 'asc'),
+    mostPoints: top(rows, (t) => t.pf, 'desc'),
   };
 }
