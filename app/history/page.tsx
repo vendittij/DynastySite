@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getAllSeasonInputs } from '@/lib/data';
 import { careerStats, seasonSummaries, headToHead } from '@/lib/history';
+import SeasonCard from '@/app/SeasonCard';
 
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'History' };
@@ -50,36 +51,18 @@ export default async function History() {
       </section>
 
       <section>
-        <h2 className="section-title">Season by season</h2>
+        <div className="flex items-baseline justify-between">
+          <h2 className="section-title">Season by season</h2>
+          {summaries.length > 4 && (
+            <Link href="/history/seasons" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
+              View all {summaries.length} seasons →
+            </Link>
+          )}
+        </div>
         <div className="grid gap-4 md:grid-cols-2">
-          {summaries.map((s) => {
-            const placeByRoster = s.finishes;
-            const champ = s.standings.find((t) => t.userId === s.championUserId);
-            return (
-              <div key={s.season} className="card">
-                <h3 className="font-display mb-1 font-bold">
-                  {s.season} {champ ? <span className="text-gold-400">🏆 {champ.name}</span> : <span className="text-sage-400">(in progress)</span>}
-                </h3>
-                <table className="stat-table">
-                  <tbody>
-                    {s.standings.map((t, i) => (
-                      <tr key={t.rosterId}>
-                        <td className="w-6 text-sage-400">{i + 1}</td>
-                        <td>{t.name}</td>
-                        <td>{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
-                        <td>{t.pf.toFixed(1)}</td>
-                        <td className="text-sage-400">
-                          {placeByRoster[t.rosterId]
-                            ? `#${placeByRoster[t.rosterId]} finish`
-                            : s.championUserId == null ? 'TBD' : ''}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            );
-          })}
+          {summaries.slice(0, 4).map((s) => (
+            <SeasonCard key={s.season} summary={s} />
+          ))}
         </div>
       </section>
 
