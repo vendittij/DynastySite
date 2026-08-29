@@ -46,4 +46,31 @@ describe('streaks', () => {
     expect(s.loss[0].length).toBeGreaterThanOrEqual(3);
     expect(s.win[0].userId).toBeTruthy();
   });
+
+  it('continues across seasons and skips ties without breaking the run', () => {
+    const g = (season: string, week: number, points: number, oppPoints: number) => ({
+      season, week, rosterId: 1, userId: 'u1', name: 'Team', points,
+      oppRosterId: 2, oppUserId: 'u2', oppName: 'Opp', oppPoints, playoff: false,
+    });
+    const synthetic = [
+      g('2024', 13, 100, 90), // win
+      g('2024', 14, 100, 100), // tie: no-op
+      g('2025', 1, 100, 80), // win, across the season boundary
+      g('2025', 2, 100, 120), // loss breaks it
+      g('2025', 3, 100, 90), // win
+    ];
+    const s = streaks(synthetic);
+    expect(s.win[0]).toMatchObject({
+      userId: 'u1', length: 2,
+      from: { season: '2024', week: 13 }, to: { season: '2025', week: 1 },
+    });
+  });
+});
+
+describe('recordBook zero-point guard', () => {
+  it('excludes forfeit (0-point) weeks from lowWeek', () => {
+    const zero = { ...games[0], points: 0, playoff: false };
+    const book = recordBook([...games, zero]);
+    expect(book.lowWeek.every((g) => g.points > 0)).toBe(true);
+  });
 });

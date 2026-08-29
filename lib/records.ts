@@ -8,13 +8,18 @@ export interface MarginGame extends GameResult {
 const top = <T>(items: T[], score: (x: T) => number, dir: 'asc' | 'desc', n = 5): T[] =>
   [...items].sort((a, b) => (dir === 'desc' ? score(b) - score(a) : score(a) - score(b))).slice(0, n);
 
+/**
+ * Top-5 record lists. Scoping: highWeek/blowouts/closest span regular season AND
+ * playoffs; lowWeek is regular season only and skips 0-point weeks (an unset
+ * lineup/forfeit is not a "lowest score" record); playoffHigh is playoffs only.
+ */
 export function recordBook(games: GameResult[]) {
-  const wins = games
+  const wins: MarginGame[] = games
     .filter((g) => g.points > g.oppPoints)
     .map((g) => ({ ...g, margin: round2(g.points - g.oppPoints) }));
   return {
     highWeek: top(games, (g) => g.points, 'desc'),
-    lowWeek: top(games.filter((g) => !g.playoff), (g) => g.points, 'asc'),
+    lowWeek: top(games.filter((g) => !g.playoff && g.points > 0), (g) => g.points, 'asc'),
     blowouts: top(wins, (g) => g.margin, 'desc'),
     closest: top(wins.filter((g) => g.margin > 0), (g) => g.margin, 'asc'),
     playoffHigh: top(games.filter((g) => g.playoff), (g) => g.points, 'desc'),
@@ -29,7 +34,11 @@ export interface Streak {
   to: { season: string; week: number };
 }
 
-/** Longest win/loss streaks over regular-season games in chronological order. */
+/**
+ * Longest win/loss streaks over regular-season games in chronological order.
+ * Streaks deliberately continue across season boundaries (the offseason is not
+ * a loss), and tie games neither extend nor break a streak.
+ */
 export function streaks(games: GameResult[]): { win: Streak[]; loss: Streak[] } {
   const regular = games
     .filter((g) => !g.playoff)
