@@ -185,6 +185,14 @@ export async function getDraftContext(): Promise<DraftContext> {
   const drafts = await getDrafts(current.league_id);
   const currentDraft = drafts.find((d) => d.season === current.season);
   const targetSeason = targetDraftSeason(current.season, currentDraft?.status ?? 'pre_draft');
+  // The 4-round board reuses the round-1 order for every round — a LINEAR draft
+  // assumption. This league has always drafted linear; warn loudly if that changes
+  // so the board isn't silently wrong under a snake format.
+  if (currentDraft && currentDraft.type !== 'linear') {
+    console.warn(
+      `getDraftContext: draft type "${currentDraft.type}" is not linear — the round 2-4 board order may be wrong`,
+    );
+  }
 
   // Source season for the order: the season BEFORE the target draft.
   const sourceIsCurrent = targetSeason > current.season;

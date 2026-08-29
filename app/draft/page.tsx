@@ -85,7 +85,9 @@ export default async function Draft() {
           (0–2, 3–5, 6–8, 9–11, 12–14 wins — lower bucket picks first). Within a bucket, the
           team with the LOWER max points-for (best possible lineup) picks first. Picks 7–8 go
           to the two quarterfinal losers by the same rule. Picks 9–12 go by playoff finish:
-          4th place, 3rd place, runner-up, then the champion picks last.
+          4th place, 3rd place, runner-up, then the champion picks last. Non-playoff teams
+          always pick 1–6 ahead of the quarterfinal losers, even when their win buckets
+          overlap — the two groups never interleave.
         </p>
       </section>
     </div>

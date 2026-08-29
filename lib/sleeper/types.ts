@@ -92,6 +92,7 @@ export interface SleeperDraft {
   draft_id: string;
   status: string; // 'complete' | 'pre_draft' | ...
   season: string;
+  type?: string; // 'linear' | 'snake' | 'auction'
   draft_order: Record<string, number> | null; // user_id -> slot (1-based)
 }
 
