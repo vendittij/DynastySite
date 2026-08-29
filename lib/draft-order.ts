@@ -18,25 +18,26 @@ const bucketRule = (a: DraftOrderTeam, b: DraftOrderTeam): number =>
   winBucket(a.wins) - winBucket(b.wins) || a.maxPf - b.maxPf || a.wins - b.wins;
 
 /**
- * League rule: picks 1-6 = non-playoff teams by bucket rule;
- * picks 7-8 = quarterfinal losers (5th/6th) by bucket rule between themselves;
- * picks 9-12 = semifinalists by finish (4th -> 9, 3rd -> 10, 2nd -> 11, champ -> 12).
+ * League rule (updated Aug 2026): picks 1-6 = non-playoff teams by bucket rule;
+ * picks 7-12 = playoff teams purely by finish, worst first
+ * (6th -> 7, 5th -> 8, 4th -> 9, 3rd -> 10, runner-up -> 11, champ -> 12).
  */
 export function draftOrder(teams: DraftOrderTeam[]): DraftOrderTeam[] {
   if (teams.length !== 12) throw new Error(`expected 12 teams, got ${teams.length}`);
   const nonPlayoff = teams.filter((t) => t.playoffFinish == null).sort(bucketRule);
-  const qfLosers = teams
-    .filter((t) => t.playoffFinish === 5 || t.playoffFinish === 6)
-    .sort(bucketRule);
-  const semis = teams
-    .filter((t) => t.playoffFinish != null && t.playoffFinish >= 1 && t.playoffFinish <= 4)
+  const playoff = teams
+    .filter((t) => t.playoffFinish != null)
     .sort((a, b) => b.playoffFinish! - a.playoffFinish!);
-  if (nonPlayoff.length !== 6 || qfLosers.length !== 2 || semis.length !== 4) {
+  if (
+    nonPlayoff.length !== 6 ||
+    playoff.length !== 6 ||
+    playoff.some((t) => t.playoffFinish! < 1 || t.playoffFinish! > 6)
+  ) {
     throw new Error(
-      'draftOrder: playoff finishes must partition teams into 6 non-playoff, 2 QF losers, 4 semifinalists',
+      'draftOrder: playoff finishes must partition teams into 6 non-playoff and 6 playoff finishes 1-6',
     );
   }
-  return [...nonPlayoff, ...qfLosers, ...semis];
+  return [...nonPlayoff, ...playoff];
 }
 
 /** The draft page always shows the next class that has not been drafted yet. */

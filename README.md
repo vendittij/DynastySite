@@ -38,7 +38,7 @@ revalidation serves the last good page (stale-but-alive).
 ## League rules encoded here
 
 Rookie draft order (see `lib/draft-order.ts`, regression-tested against the real
-2026 draft): picks 1–6 = non-playoff teams by win bucket (0–2/3–5/6–8/9–11/12–14,
-lower bucket first), then LOWER max-points-for first within a bucket; picks 7–8 =
-quarterfinal losers by the same rule; picks 9–12 = 4th, 3rd, runner-up, champion.
+2026 draft): picks 1–6 = non-playoff teams by win bucket (0–2/3–5/6–8/9–10,
+lower bucket first), then LOWER max-points-for first within a bucket;
+picks 7–12 = playoff teams purely by finish, worst first (6th → 7 ... champion → 12).
 Consolation-week games count for nothing anywhere on the site.

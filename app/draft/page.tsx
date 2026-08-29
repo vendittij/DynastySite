@@ -45,7 +45,11 @@ export default async function Draft() {
                     {p.ownerUser}
                   </td>
                   <td>{p.wins}-{p.losses}</td>
-                  <td>{p.pick <= 8 ? `${winBucket(p.wins) * 3}–${winBucket(p.wins) * 3 + 2}` : 'playoff'}</td>
+                  <td>
+                    {p.pick <= 6
+                      ? `${winBucket(p.wins) * 3}–${Math.min(winBucket(p.wins) * 3 + 2, 10)}`
+                      : 'playoff'}
+                  </td>
                   <td>{p.maxPf.toFixed(1)}</td>
                   <td className="text-xs uppercase tracking-widest text-sage-400">
                     {p.locked ? 'locked' : 'proj'}
@@ -89,12 +93,11 @@ export default async function Draft() {
         <h2 className="section-title">How the order works</h2>
         <p>
           Picks 1–6 go to the six teams that miss the playoffs, ordered by win bucket
-          (0–2, 3–5, 6–8, 9–11, 12–14 wins — lower bucket picks first). Within a bucket, the
-          team with the LOWER max points-for (best possible lineup) picks first. Picks 7–8 go
-          to the two quarterfinal losers by the same rule. Picks 9–12 go by playoff finish:
-          4th place, 3rd place, runner-up, then the champion picks last. Non-playoff teams
-          always pick 1–6 ahead of the quarterfinal losers, even when their win buckets
-          overlap — the two groups never interleave.
+          (0–2, 3–5, 6–8, 9–10 — lower bucket picks first). Within a bucket, the team with
+          the LOWER max points-for (best possible lineup) picks first. Picks 7–12 go by
+          playoff finish: 6th, 5th, 4th, 3rd place, runner-up, then the champion picks
+          last. Non-playoff teams always pick 1–6 ahead of the quarterfinal losers, even
+          when their win buckets overlap.
         </p>
       </section>
     </div>

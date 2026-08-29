@@ -54,9 +54,9 @@ describe('draftOrder', () => {
     ];
     const ids = draftOrder(teams).map((x) => x.rosterId);
     // Bucket 0: r2 (1800) before r1 (1900). Bucket 1: maxPf tie 1500 -> r5 (3 wins)
-    // before r4 (5 wins), then r3 (2000). Bucket 2: r6. QF losers: r7 (bucket 2)
-    // before r8 (bucket 3). Then finish 4,3,2,1.
-    expect(ids).toEqual([2, 1, 5, 4, 3, 6, 7, 8, 9, 10, 11, 12]);
+    // before r4 (5 wins), then r3 (2000). Bucket 2: r6. Then playoff teams purely
+    // by finish, worst first: 6th (r8), 5th (r7), 4th, 3rd, runner-up, champion.
+    expect(ids).toEqual([2, 1, 5, 4, 3, 6, 8, 7, 9, 10, 11, 12]);
   });
 });
 

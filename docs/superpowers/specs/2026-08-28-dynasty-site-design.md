@@ -80,12 +80,13 @@ Order rule (12 picks):
   bucket. maxPF = maximum possible points for (optimal lineup), NOT actual
   points scored. Exact maxPF ties (rare with decimal scoring): fewer wins
   picks earlier.
-- **Picks 7–8:** the 2 quarterfinal losers (5th/6th place), sorted between
-  themselves by the same bucket/maxPF rule.
-- **Picks 9–12:** semifinalists by playoff finish — 4th place → pick 9,
-  3rd place → pick 10, runner-up → pick 11, champion → pick 12.
+- **Picks 7–12** (rule updated by the league Aug 2026): playoff teams purely by
+  finish, worst first — 6th → pick 7, 5th → 8, 4th → 9, 3rd → 10,
+  runner-up → 11, champion → 12. (Previously picks 7–8 used the bucket/maxPF
+  rule between the two quarterfinal losers.)
 - Validated against reality: this rule applied to final 2025 results reproduces
-  the actual 2026 rookie draft order 12-for-12 (kept as a regression test).
+  the actual 2026 rookie draft order 12-for-12 (kept as a regression test —
+  the 2026 order is identical under the old and new 7–8 rule).
 
 Projection blend: for each team, season totals = **actual results for completed
 weeks + projected results for remaining weeks (through week 14)**. Preseason it's
