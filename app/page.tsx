@@ -110,7 +110,7 @@ export default async function Home() {
       {(honors.champion || honors.sacko) && (
         <section className="grid grid-cols-2 gap-2">
           {honors.champion && (
-            <div className="card flex items-baseline justify-between gap-2">
+            <div className="card-featured flex items-baseline justify-between gap-2">
               <span className="text-sm">
                 🏆 <span className="text-xs uppercase tracking-widest text-sage-400">{honors.champion.season} Champion</span>{' '}
                 <Link href={`/teams/${honors.champion.userId}`} className="font-bold text-gold-400 hover:underline">
@@ -142,7 +142,7 @@ export default async function Home() {
               <div key={d} className="card">
                 <table className="stat-table">
                   <thead>
-                    <tr><th>Div {d}</th><th>W-L</th><th>PF</th></tr>
+                    <tr><th>Div {d}</th><th className="num">W-L</th><th className="num">PF</th></tr>
                   </thead>
                   <tbody>
                     {standings.filter((t) => t.division === d).map((t) => (
@@ -155,8 +155,8 @@ export default async function Home() {
                             <div className="text-xs text-sage-400">{t.ownerName}</div>
                           )}
                         </td>
-                        <td className="whitespace-nowrap">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
-                        <td>{t.pf.toFixed(1)}</td>
+                        <td className="num">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
+                        <td className="num">{t.pf.toFixed(1)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -182,7 +182,7 @@ export default async function Home() {
           <div className="relative min-h-0 flex-1">
             <div className="space-y-2 lg:absolute lg:inset-0 lg:flex lg:flex-col lg:justify-between lg:space-y-0 lg:gap-2 lg:overflow-hidden">
               {trades.slice(0, 4).map((t) => (
-                <div key={t.id} className="card card-tight text-xs">
+                <div key={t.id} className="card-quiet card-tight text-xs">
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
                       <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}

@@ -1,8 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Zilla_Slab, IBM_Plex_Sans } from 'next/font/google';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import NavLinks from '@/app/NavLinks';
+import Footer from '@/app/Footer';
 import './globals.css';
+
+const zilla = Zilla_Slab({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-zilla',
+});
+const plex = IBM_Plex_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-plex',
+});
 
 export const metadata: Metadata = {
   title: { default: 'Smalbany Dynasty', template: '%s · Smalbany Dynasty' },
@@ -11,20 +24,28 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${zilla.variable} ${plex.variable}`}>
       <body className="min-h-screen">
-        <header className="border-b-[3px] border-double border-cream-300">
-          <nav className="mx-auto flex max-w-6xl flex-wrap items-baseline gap-x-6 gap-y-1 px-4 py-4">
-            <Link
-              href="/"
-              className="font-display text-2xl font-bold tracking-[0.2em] text-cream-100"
-            >
-              DYNASTY
+        <header className="masthead">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-4">
+            <Link href="/" className="flex items-center gap-3">
+              <div className="crest">S</div>
+              <span className="flex flex-col">
+                <span className="brass-text font-display text-2xl font-bold uppercase tracking-[0.08em]">
+                  Smalbany Dynasty
+                </span>
+                <span className="text-[10px] tracking-[0.22em] text-sage-400">
+                  EST. 2022 · 12-TEAM SUPERFLEX
+                </span>
+              </span>
             </Link>
-            <NavLinks />
-          </nav>
+            <div className="md:ml-auto">
+              <NavLinks />
+            </div>
+          </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+        <Footer />
         <SpeedInsights />
       </body>
     </html>

@@ -19,12 +19,16 @@ export default function NavLinks() {
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
   return (
-    <div className="flex flex-wrap gap-x-4 text-sm uppercase tracking-widest text-sage-400">
+    <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs uppercase tracking-[0.12em] text-sage-400">
       {NAV.map(([href, label]) => (
         <Link
           key={href}
           href={href}
-          className={isActive(href) ? 'text-gold-400' : 'hover:text-gold-400'}
+          className={
+            isActive(href)
+              ? 'text-gold-400 underline underline-offset-8 decoration-brass-lo'
+              : 'hover:text-gold-400'
+          }
         >
           {label}
         </Link>

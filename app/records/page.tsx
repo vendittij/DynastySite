@@ -80,8 +80,8 @@ export default async function Records() {
                 <tr key={`b${i}`}>
                   <td className="w-6 text-sage-400">{i + 1}</td>
                   <td>{t.name}</td>
-                  <td className="font-bold text-gold-400">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
-                  <td className="text-sage-400">{t.season}</td>
+                  <td className="num font-bold text-gold-400">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
+                  <td className="num text-sage-400">{t.season}</td>
                 </tr>
               ))}
             </tbody>
@@ -95,8 +95,8 @@ export default async function Records() {
                 <tr key={`ws${i}`}>
                   <td className="w-6 text-sage-400">{i + 1}</td>
                   <td>{t.name}</td>
-                  <td className="font-bold text-sage-400">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
-                  <td className="text-sage-400">{t.season}</td>
+                  <td className="num font-bold text-sage-400">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
+                  <td className="num text-sage-400">{t.season}</td>
                 </tr>
               ))}
             </tbody>
@@ -110,8 +110,8 @@ export default async function Records() {
                 <tr key={`mp${i}`}>
                   <td className="w-6 text-sage-400">{i + 1}</td>
                   <td>{t.name}</td>
-                  <td className="font-bold text-gold-400">{t.pf.toFixed(1)}</td>
-                  <td className="text-sage-400">{t.season}</td>
+                  <td className="num font-bold text-gold-400">{t.pf.toFixed(1)}</td>
+                  <td className="num text-sage-400">{t.season}</td>
                 </tr>
               ))}
             </tbody>

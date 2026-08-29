@@ -28,7 +28,7 @@ export default async function Draft() {
             <thead>
               <tr>
                 <th>Pick</th><th>Team (original slot)</th><th>Owned by</th>
-                <th>Record</th><th>Win bucket</th><th>maxPF</th><th></th>
+                <th className="num">Record</th><th>Win bucket</th><th className="num">maxPF</th><th></th>
               </tr>
             </thead>
             <tbody>
@@ -44,13 +44,13 @@ export default async function Draft() {
                   <td className={p.ownerRosterId !== p.originalRosterId ? 'text-gold-400' : ''}>
                     {p.ownerUser}
                   </td>
-                  <td>{p.wins}-{p.losses}</td>
+                  <td className="num">{p.wins}-{p.losses}</td>
                   <td>
                     {p.pick <= 6
                       ? `${winBucket(p.wins) * 3}–${Math.min(winBucket(p.wins) * 3 + 2, 10)}`
                       : 'playoff'}
                   </td>
-                  <td>{p.maxPf.toFixed(1)}</td>
+                  <td className="num">{p.maxPf.toFixed(1)}</td>
                   <td className="text-xs uppercase tracking-widest text-sage-400">
                     {p.locked ? 'locked' : 'proj'}
                   </td>

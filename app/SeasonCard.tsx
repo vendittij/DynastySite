@@ -19,8 +19,8 @@ export default function SeasonCard({ summary }: { summary: SeasonSummary }) {
             <tr key={t.rosterId}>
               <td className="w-6 text-sage-400">{i + 1}</td>
               <td>{t.name}</td>
-              <td className="whitespace-nowrap">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
-              <td>{t.pf.toFixed(1)}</td>
+              <td className="num">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
+              <td className="num">{t.pf.toFixed(1)}</td>
               <td className="text-sage-400">
                 {summary.finishes[t.rosterId]
                   ? `#${summary.finishes[t.rosterId]} finish`

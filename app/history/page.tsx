@@ -21,8 +21,8 @@ export default async function History() {
           <table className="stat-table">
             <thead>
               <tr>
-                <th>Owner</th><th>W-L-T</th><th>Win %</th><th>PF</th><th>PA</th>
-                <th>Playoffs</th><th>Titles</th><th>2nd</th><th>Best</th><th>High week</th>
+                <th>Owner</th><th className="num">W-L-T</th><th className="num">Win %</th><th className="num">PF</th><th className="num">PA</th>
+                <th className="num">Playoffs</th><th>Titles</th><th>2nd</th><th>Best</th><th>High week</th>
               </tr>
             </thead>
             <tbody>
@@ -34,11 +34,11 @@ export default async function History() {
                       <div className="text-xs text-sage-400">{c.ownerName}</div>
                     )}
                   </td>
-                  <td>{c.wins}-{c.losses}-{c.ties}</td>
-                  <td>{c.winPct}%</td>
-                  <td>{c.pf.toFixed(1)}</td>
-                  <td>{c.pa.toFixed(1)}</td>
-                  <td>{c.playoffApps}</td>
+                  <td className="num">{c.wins}-{c.losses}-{c.ties}</td>
+                  <td className="num">{c.winPct}%</td>
+                  <td className="num">{c.pf.toFixed(1)}</td>
+                  <td className="num">{c.pa.toFixed(1)}</td>
+                  <td className="num">{c.playoffApps}</td>
                   <td>{c.championships ? '🏆'.repeat(c.championships) : '—'}</td>
                   <td>{c.runnerUps || '—'}</td>
                   <td>{c.bestFinish ?? '—'}</td>
