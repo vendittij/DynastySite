@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import { getAllSeasonInputs, getSeasonTrades } from '@/lib/data';
 import { normalizeTrades, filterTrades, sideSummary } from '@/lib/trades';
+import { teamName } from '@/lib/standings';
 
-export const revalidate = 300;
+// searchParams makes this route dynamic (rendered per request); page-level ISR does
+// not apply here. The underlying Sleeper fetches still hit Next's data cache with
+// their own revalidate windows, so per-request cost is compute, not network.
 export const metadata = { title: 'Trades' };
 
 export default async function Trades({
@@ -15,8 +18,12 @@ export default async function Trades({
   const all = normalizeTrades(await getSeasonTrades(chain, state));
   const trades = filterTrades(all, { season, userId: team });
 
-  const owners = seasons.at(-1)!.users
-    .map((u) => ({ userId: u.user_id, name: u.display_name }))
+  const latest = seasons.at(-1)!;
+  const owners = latest.users
+    .map((u) => ({
+      userId: u.user_id,
+      name: teamName(u, latest.rosters.find((r) => r.owner_id === u.user_id)?.roster_id ?? 0),
+    }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const years = chain.map((l) => l.season).reverse();
 
@@ -59,7 +66,8 @@ export default async function Trades({
         {trades.map((t) => (
           <div key={t.id} className="card text-sm">
             <div className="mb-1 text-xs text-sage-400">
-              {t.season} · week {t.week} · {new Date(t.date).toLocaleDateString()}
+              {t.season} · week {t.week} ·{' '}
+              {new Date(t.date).toLocaleDateString('en-US', { timeZone: 'America/New_York' })}
             </div>
             {t.sides.map((s) => (
               <div key={s.rosterId} className="mb-1">
