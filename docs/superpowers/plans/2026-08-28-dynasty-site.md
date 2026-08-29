@@ -2548,10 +2548,10 @@ Matchups hero layout (approved mockup): this week's games on top, standings + tr
 Replace `app/page.tsx`:
 ```tsx
 import Link from 'next/link';
-import { getNflState, getMatchups, getProjections, getRosters, getUsers } from '@/lib/sleeper/client';
-import { getCurrentLeague, getSeasonTrades, getDraftContext } from '@/lib/data';
+import { getNflState, getMatchups, getRosters, getUsers } from '@/lib/sleeper/client';
+import { getCurrentLeague, getSeasonTrades, getDraftContext, getScoredProjections } from '@/lib/data';
 import { buildStandings, playoffSeeds } from '@/lib/standings';
-import { scoreProjections, teamOptimal } from '@/lib/projections';
+import { teamOptimal } from '@/lib/projections';
 import { normalizeTrades, sideSummary } from '@/lib/trades';
 
 export const revalidate = 300;
@@ -2577,10 +2577,7 @@ export default async function Home() {
   let points = new Map(matchups.map((m) => [m.roster_id, m.points]));
   if (projected) {
     try {
-      const proj = scoreProjections(
-        await getProjections(league.season, week),
-        league.scoring_settings,
-      );
+      const proj = await getScoredProjections(league, week, rosters);
       points = new Map(
         rosters.map((r) => [r.roster_id, teamOptimal(r.players, proj, league.roster_positions)]),
       );
