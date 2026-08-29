@@ -2332,9 +2332,13 @@ export async function getDraftContext(): Promise<DraftContext> {
         return { ...t, wins: line.wins, losses: line.losses, pf: line.pf, maxPf: line.maxPf };
       })
       .sort((a, b) => b.wins - a.wins || b.pf - a.pf);
-    // Better seed advances: seed 1-4 -> finish 1-4, seeds 5-6 lose the QF -> finish 5-6
-    playoffSeeds(projStandings, source.settings.playoff_teams).forEach((t, i) => {
-      if (finishes[t.rosterId] == null) finishes[t.rosterId] = i + 1;
+    // Better seed advances: remaining teams get the best UNUSED finishes in seed order.
+    // (Not i+1: with some placement games already decided — e.g. an upset QF loser
+    // holding finish 5 — blind seed-indexed assignment would duplicate finishes and
+    // violate draftOrder's partition guard.)
+    const unused = [1, 2, 3, 4, 5, 6].filter((p) => !Object.values(finishes).includes(p));
+    playoffSeeds(projStandings, source.settings.playoff_teams).forEach((t) => {
+      if (finishes[t.rosterId] == null) finishes[t.rosterId] = unused.shift()!;
     });
   }
 
