@@ -8,7 +8,8 @@
     "test": "vitest run",
     "lint": "next lint",
     "capture-fixtures": "tsx scripts/capture-fixtures.ts",
-    "update-players": "tsx scripts/update-players.ts"
+    "update-players": "tsx scripts/update-players.ts",
+    "smoke-draft": "tsx scripts/smoke-draft.ts"
   },
   "dependencies": {
     "next": "^15.4.0",
