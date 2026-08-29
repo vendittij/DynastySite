@@ -930,7 +930,7 @@ describe('playoffSeeds', () => {
       bracket.flatMap((g: any) => [g.t1, g.t2]).filter((t: any) => typeof t === 'number'),
     );
     expect(new Set(seeds.map((t) => t.rosterId))).toEqual(bracketTeams);
-    expect(seeds.slice(0, 2).map((t) => t.rosterId).sort()).toEqual([2, 12]);
+    expect(seeds.slice(0, 2).map((t) => t.rosterId).sort((a, b) => a - b)).toEqual([2, 12]);
   });
 });
 ```
