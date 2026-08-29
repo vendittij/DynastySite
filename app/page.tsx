@@ -16,7 +16,8 @@ export default async function Home() {
   ]);
   const standings = buildStandings(rosters, users);
   const nameOf = (rid: number) => standings.find((t) => t.rosterId === rid)?.name ?? `Roster ${rid}`;
-  const seeds = playoffSeeds(standings, league.settings.playoff_teams).map((t) => t.rosterId);
+  const played = standings.some((t) => t.wins + t.losses + t.ties > 0);
+  const seeds = played ? playoffSeeds(standings, league.settings.playoff_teams).map((t) => t.rosterId) : [];
 
   // Which week to feature
   const inSeason = state.season_type === 'regular' || state.season_type === 'post';
@@ -98,7 +99,9 @@ export default async function Home() {
               </div>
             ))}
           </div>
-          <p className="mt-1 text-xs text-sage-400">★ = playoff position today</p>
+          {played && (
+            <p className="mt-1 text-xs text-sage-400">★ = playoff position today</p>
+          )}
         </section>
 
         <section className="space-y-6">

@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getAllSeasonInputs } from '@/lib/data';
 import { careerStats, seasonSummaries, headToHead } from '@/lib/history';
 
-export const revalidate = 3600;
+export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'History' };
 
 export default async function History() {
@@ -64,7 +64,9 @@ export default async function History() {
                         <td>{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
                         <td>{t.pf.toFixed(1)}</td>
                         <td className="text-sage-400">
-                          {placeByRoster[t.rosterId] ? `#${placeByRoster[t.rosterId]} finish` : ''}
+                          {placeByRoster[t.rosterId]
+                            ? `#${placeByRoster[t.rosterId]} finish`
+                            : s.championUserId == null ? 'TBD' : ''}
                         </td>
                       </tr>
                     ))}

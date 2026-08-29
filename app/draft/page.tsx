@@ -1,7 +1,7 @@
 import { getDraftContext } from '@/lib/data';
 import { winBucket } from '@/lib/draft-order';
 
-export const revalidate = 3600;
+export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'Draft' };
 
 export default async function Draft() {
