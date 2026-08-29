@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getNflState, getMatchups, getRosters, getUsers } from '@/lib/sleeper/client';
 import { getCurrentLeague, getSeasonTrades, getDraftContext, getScoredProjections } from '@/lib/data';
 import { buildStandings, playoffSeeds } from '@/lib/standings';
-import { teamOptimal } from '@/lib/projections';
+import { teamOptimal, pairings } from '@/lib/projections';
 import { normalizeTrades, sideSummary } from '@/lib/trades';
 
 export const revalidate = 300;
@@ -37,18 +37,17 @@ export default async function Home() {
     }
   }
 
-  const games = new Map<number, number[]>();
-  for (const m of matchups) {
-    if (m.matchup_id == null) continue;
-    games.set(m.matchup_id, [...(games.get(m.matchup_id) ?? []), m.roster_id]);
-  }
+  const games = pairings(matchups);
 
-  const [trades, draft] = await Promise.all([
+  // Each side widget degrades on its own — a draft-teaser failure must not 500 the page.
+  const [tradesResult, draftResult] = await Promise.allSettled([
     getSeasonTrades([league], state).then(normalizeTrades),
     getDraftContext(),
   ]);
+  const trades = tradesResult.status === 'fulfilled' ? tradesResult.value : [];
+  const draft = draftResult.status === 'fulfilled' ? draftResult.value : null;
 
-  const divisions = [...new Set(standings.map((t) => t.division))].sort();
+  const divisions = [...new Set(standings.map((t) => t.division))].sort((a, b) => a - b);
 
   return (
     <div className="space-y-6">
@@ -57,7 +56,7 @@ export default async function Home() {
           Week {week} {projected ? '· projected' : ''}
         </h2>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
-          {[...games.values()].map(([a, b]) => (
+          {games.map(([a, b]) => (
             <div key={`${a}-${b}`} className="card text-sm">
               {[a, b].map((rid) => (
                 <div key={rid} className="flex justify-between gap-2">
@@ -121,20 +120,22 @@ export default async function Home() {
               </Link>
             </div>
           </div>
-          <div>
-            <h2 className="section-title">{draft.targetSeason} pick 1 race</h2>
-            <div className="card text-sm">
-              {draft.order.slice(0, 4).map((p) => (
-                <div key={p.pick} className="flex justify-between">
-                  <span>{p.pick}. {p.originalName}</span>
-                  <span className="text-sage-400">{p.wins}-{p.losses}</span>
-                </div>
-              ))}
-              <Link href="/draft" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
-                Full order →
-              </Link>
+          {draft && (
+            <div>
+              <h2 className="section-title">{draft.targetSeason} pick 1 race</h2>
+              <div className="card text-sm">
+                {draft.order.slice(0, 4).map((p) => (
+                  <div key={p.pick} className="flex justify-between">
+                    <span>{p.pick}. {p.originalName}</span>
+                    <span className="text-sage-400">{p.wins}-{p.losses}</span>
+                  </div>
+                ))}
+                <Link href="/draft" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
+                  Full order →
+                </Link>
+              </div>
             </div>
-          </div>
+          )}
         </section>
       </div>
     </div>

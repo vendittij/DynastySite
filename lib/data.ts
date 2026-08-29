@@ -19,8 +19,10 @@ export async function getCurrentLeague(): Promise<SleeperLeague> {
   let league = await getLeague(ANCHOR_LEAGUE_ID);
   for (let hops = 0; hops < 10; hops++) {
     const nextSeason = String(parseInt(league.season, 10) + 1);
-    // Rollover detection only matters ~once a year — cache these checks for an hour.
-    const users = await getUsers(league.league_id, REVAL.state);
+    // Default (live) revalidate here so this fetch dedupes with pages' own
+    // getUsers(league_id) calls within a render — differing cache options defeat
+    // Next's per-render fetch memoization.
+    const users = await getUsers(league.league_id);
     let candidates: SleeperLeague[] = [];
     try {
       candidates = await getUserLeagues(users[0].user_id, nextSeason);
