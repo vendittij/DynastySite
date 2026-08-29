@@ -8,10 +8,16 @@ const V1 = 'https://api.sleeper.app/v1';
 /** ISR lifetimes (seconds). frozen = past seasons; live = current-season data. */
 export const REVAL = { frozen: 604800, live: 300, projections: 21600, state: 3600 } as const;
 
-/** Fetch with light retry: transient network errors and 429/5xx get 3 attempts. */
+/**
+ * Fetch with retry: transient network errors and 429/5xx get 4 attempts with
+ * exponential backoff (0.5s/1s/2s, ~3.5s window). Build-time prerenders fire many
+ * requests at Sleeper from one IP; a single exhausted retry fails the whole
+ * Vercel build, so err on the patient side.
+ */
 async function fetchJson<T>(url: string, revalidate: number): Promise<T> {
+  const attempts = 4;
   let lastError: unknown;
-  for (let attempt = 1; attempt <= 3; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
       const res = await fetch(url, { next: { revalidate } });
       if (res.ok) return (await res.json()) as T;
@@ -20,7 +26,7 @@ async function fetchJson<T>(url: string, revalidate: number): Promise<T> {
     } catch (e) {
       lastError = e;
     }
-    if (attempt < 3) await new Promise((r) => setTimeout(r, 300 * attempt));
+    if (attempt < attempts) await new Promise((r) => setTimeout(r, 250 * 2 ** attempt));
   }
   throw lastError;
 }
