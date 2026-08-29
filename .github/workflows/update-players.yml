@@ -1,0 +1,23 @@
+name: Update player DB
+on:
+  schedule:
+    - cron: '0 10 * * 2' # Tuesdays 10:00 UTC
+  workflow_dispatch:
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run update-players
+      - name: Commit if changed
+        run: |
+          git config user.name "player-db-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/players.json
+          git diff --cached --quiet || git commit -m "Refresh player DB"
+          git push
