@@ -3,6 +3,7 @@ import { getAllSeasonInputs } from '@/lib/data';
 import { careerStats, seasonSummaries, headToHead, allGames, type GameResult } from '@/lib/history';
 import SeasonCard from '@/app/SeasonCard';
 import Sparkline from '@/app/Sparkline';
+import { TrophyIcon } from '@/app/icons';
 
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'History' };
@@ -104,7 +105,13 @@ export default async function History() {
                   <td className="num">{c.pf.toFixed(1)}</td>
                   <td className="num">{c.pa.toFixed(1)}</td>
                   <td className="num">{c.playoffApps}</td>
-                  <td>{c.championships ? '🏆'.repeat(c.championships) : '—'}</td>
+                  <td>
+                    {c.championships
+                      ? Array.from({ length: c.championships }, (_, i) => (
+                          <TrophyIcon key={i} className="inline-block align-[-0.125em] text-gold-400" />
+                        ))
+                      : '—'}
+                  </td>
                   <td>{c.runnerUps || '—'}</td>
                   <td>{c.bestFinish ?? '—'}</td>
                   <td>{c.highWeek.points.toFixed(1)} <span className="text-sage-400">({c.highWeek.season})</span></td>

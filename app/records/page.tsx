@@ -2,6 +2,7 @@ import { getAllSeasonInputs } from '@/lib/data';
 import { allGames, careerStats } from '@/lib/history';
 import { recordBook, streaks, seasonRecords } from '@/lib/records';
 import type { GameResult } from '@/lib/history';
+import { TrophyIcon } from '@/app/icons';
 
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'Record Book' };
@@ -135,7 +136,10 @@ export default async function Records() {
                 <tr key={c.userId}>
                   <td>{c.name}</td>
                   <td className="font-bold text-gold-400">{c.playoffWins}-{c.playoffLosses}</td>
-                  <td className="text-sage-400">{c.playoffApps} apps · {c.championships} 🏆</td>
+                  <td className="text-sage-400">
+                    {c.playoffApps} apps · {c.championships}{' '}
+                    <TrophyIcon className="inline-block align-[-0.125em] text-gold-400" />
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -1,4 +1,5 @@
 import type { SeasonSummary } from '@/lib/history';
+import { TrophyIcon } from '@/app/icons';
 
 /** One season's final standings card, shared by /history and /history/seasons. */
 export default function SeasonCard({ summary }: { summary: SeasonSummary }) {
@@ -8,7 +9,7 @@ export default function SeasonCard({ summary }: { summary: SeasonSummary }) {
       <h3 className="font-display mb-1 font-bold">
         {summary.season}{' '}
         {champ ? (
-          <span className="text-gold-400">🏆 {champ.name}</span>
+          <span className="text-gold-400"><TrophyIcon className="inline-block align-[-0.125em]" /> {champ.name}</span>
         ) : (
           <span className="text-sage-400">(in progress)</span>
         )}

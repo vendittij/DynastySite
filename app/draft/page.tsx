@@ -76,7 +76,7 @@ export default async function Draft() {
                     <tr key={p.pick}>
                       <td className="w-12 text-sage-400">{ri + 1}.{String(p.pick).padStart(2, '0')}</td>
                       <td>
-                        <span className={p.ownerRosterId !== p.originalRosterId ? 'text-gold-400' : ''}>
+                        <span className={p.ownerRosterId !== p.originalRosterId ? 'font-medium text-gold-400' : ''}>
                           {p.ownerUser}
                         </span>
                         {p.ownerRosterId !== p.originalRosterId && (

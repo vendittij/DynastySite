@@ -5,6 +5,7 @@ import { careerStats } from '@/lib/history';
 import { filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
+import { TrophyIcon } from '@/app/icons';
 
 export const revalidate = 300;
 
@@ -84,7 +85,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
         <p className="text-sm text-sage-400">
           {me.wins}-{me.losses}{me.ties ? `-${me.ties}` : ''} this season · All-time{' '}
           {career.wins}-{career.losses}{career.ties ? `-${career.ties}` : ''} ({career.winPct}%) ·{' '}
-          {career.championships} 🏆 · Playoffs {career.playoffApps}x · High week{' '}
+          {career.championships} <TrophyIcon className="inline-block align-[-0.125em] text-gold-400" /> · Playoffs {career.playoffApps}x · High week{' '}
           {career.highWeek.points.toFixed(1)} ({career.highWeek.season} wk {career.highWeek.week})
         </p>
       </header>

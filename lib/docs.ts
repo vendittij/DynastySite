@@ -22,6 +22,8 @@ export const LEAGUE_DOCS: LeagueDoc[] = [
 
 export const docUrl = (docId: string) => `https://docs.google.com/document/d/${docId}/edit`;
 
+const textOf = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
+
 /**
  * Google Docs' HTML export carries no semantic <strong>/<em> — formatting lives in
  * a <style> block of generated classes. Recover bold/italic/underline from those
@@ -39,7 +41,17 @@ export function sanitizeDoc(raw: string, opts: { stripTables?: boolean } = {}): 
     if (/text-decoration:\s*underline/.test(m[2])) underline.add(m[1]);
   }
   let body = raw.replace(/^[\s\S]*?<body[^>]*>/i, '').replace(/<\/body>[\s\S]*$/i, '');
-  if (opts.stripTables) body = body.replace(/<table[\s\S]*?<\/table>/gi, '');
+  if (opts.stripTables) {
+    // Google scatters empty paragraphs; drop them first so a table's lead-in
+    // paragraph sits directly against its table for the pass below.
+    body = body.replace(/<p[^>]*>(?:<span[^>]*>(?:&nbsp;|\s)*<\/span>|&nbsp;|\s)*<\/p>/gi, '');
+    // A short paragraph directly before a table is its lead-in (e.g. "Dues
+    // Received"); stripping the table alone strands it as a dangling heading.
+    body = body.replace(/<p[^>]*>(?:(?!<\/?p[\s>])[\s\S]){0,400}?<\/p>(?=\s*<table)/gi, (m) =>
+      textOf(m).length <= 40 ? '' : m,
+    );
+    body = body.replace(/<table[\s\S]*?<\/table>/gi, '');
+  }
 
   const clean = sanitizeHtml(body, {
     allowedTags: [
@@ -79,8 +91,6 @@ export interface DocSection {
   heading: string | null;
   html: string;
 }
-
-const textOf = (html: string) => html.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim();
 
 /**
  * Split sanitized doc HTML into sections. The rules doc marks sections with

@@ -147,7 +147,7 @@ export default async function Home() {
               <div key={d} className="card">
                 <table className="stat-table">
                   <thead>
-                    <tr><th>Div {d}</th><th className="num">W-L</th><th className="num">PF</th></tr>
+                    <tr><th>{league.metadata?.[`division_${d}`] ?? `Div ${d}`}</th><th className="num">W-L</th><th className="num">PF</th></tr>
                   </thead>
                   <tbody>
                     {standings.filter((t) => t.division === d).map((t) => (

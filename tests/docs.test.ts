@@ -45,6 +45,20 @@ describe('sanitizeDoc', () => {
     expect(sanitizeDoc(withTable, { stripTables: true })).not.toContain('<table');
   });
 
+  it('strips a short lead-in paragraph stranded by a stripped table', () => {
+    // Mirrors the real export: an empty paragraph sits between lead-in and table.
+    const html =
+      '<body><p><span class="c3">Real content that stays.</span></p>' +
+      '<p><span class="c3">Dues Received</span></p>' +
+      '<p class="c0"><span class="c5"></span></p>' +
+      '<table><tr><td>Jacob</td><td>No</td></tr></table></body>';
+    const out = sanitizeDoc(html, { stripTables: true });
+    expect(out).not.toContain('Dues Received');
+    expect(out).toContain('Real content that stays.');
+    // Without stripTables the lead-in and its table both survive.
+    expect(sanitizeDoc(html)).toContain('Dues Received');
+  });
+
   it('drops paragraphs that sanitize down to nothing', () => {
     expect(sanitizeDoc('<body><p><span class="c3"></span></p><p><span class="c3">real</span></p></body>')).toBe(
       '<p><span>real</span></p>',
