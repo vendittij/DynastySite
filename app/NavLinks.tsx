@@ -26,8 +26,8 @@ export default function NavLinks() {
           href={href}
           className={
             isActive(href)
-              ? 'text-gold-400 underline underline-offset-8 decoration-brass-lo'
-              : 'hover:text-gold-400'
+              ? 'nav-link nav-link-active text-gold-400 underline underline-offset-8 decoration-brass-lo'
+              : 'nav-link hover:text-gold-400'
           }
         >
           {label}

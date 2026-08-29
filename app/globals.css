@@ -63,6 +63,86 @@ a { transition: color 0.15s ease; }
 /* Padding modifier — must follow the tiers so it wins the cascade on any of them. */
 .card-tight { padding: 0.5rem; }
 
+/* Sacko shame treatment: deliberately shabby vs. the champion's brass plaque. */
+.card-shame {
+  background: #131a15;
+  border: 1px dashed #3a4636;
+  border-radius: 6px;
+  padding: 1rem;
+}
+.stamp {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.6rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8f8471;
+  border: 1px solid #8f8471;
+  border-radius: 2px;
+  padding: 0.2rem 0.45rem;
+  transform: rotate(-3deg);
+  white-space: nowrap;
+}
+
+/* Race-bib pick-number plate, round-1 only. */
+.bib {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.1rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  color: var(--color-turf-900);
+  background: linear-gradient(160deg, var(--color-brass-hi), var(--color-brass-lo));
+}
+
+/* Card lift-on-hover; border-color shift runs regardless of motion preference. */
+.card-hover {
+  transition: border-color 0.15s ease;
+}
+.card-hover:hover { border-color: var(--color-brass-lo); }
+@media (prefers-reduced-motion: no-preference) {
+  .card-hover { transition: transform 0.15s ease, border-color 0.15s ease; }
+  .card-hover:hover { transform: translateY(-2px); }
+}
+
+/* "All X →" style links — the arrow is generated so callers only pass text. */
+.more-link {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-sage-400);
+}
+.more-link:hover { color: var(--color-gold-400); }
+.more-link::after { content: "→"; display: inline-block; margin-left: 0.3em; }
+@media (prefers-reduced-motion: no-preference) {
+  .more-link::after { transition: transform 0.15s ease; }
+  .more-link:hover::after { transform: translateX(3px); }
+}
+
+/* Nav underline: animated for non-active links; active keeps its static underline. */
+.nav-link { position: relative; }
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -8px;
+  height: 1px;
+  background: var(--color-brass-lo);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.nav-link:hover::after { transform: scaleX(1); }
+@media (prefers-reduced-motion: no-preference) {
+  .nav-link::after { transition: transform 0.18s ease; }
+}
+/* Active link renders its own static underline instead — suppress the animated one. */
+.nav-link-active::after { content: none; }
+
 .section-title {
   font-family: var(--font-display);
   color: var(--color-gold-400);

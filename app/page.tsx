@@ -121,7 +121,7 @@ export default async function Home() {
             </div>
           )}
           {honors.sacko && (
-            <div className="card flex items-baseline justify-between gap-2">
+            <div className="card-shame flex items-baseline justify-between gap-2">
               <span className="text-sm">
                 🚽 <span className="text-xs uppercase tracking-widest text-sage-400">{honors.sacko.season} Sacko</span>{' '}
                 <Link href={`/teams/${honors.sacko.userId}`} className="font-bold hover:underline">
@@ -129,6 +129,7 @@ export default async function Home() {
                 </Link>{' '}
                 <span className="text-xs text-sage-400">{honors.sacko.ownerName}</span>
               </span>
+              <span className="stamp ml-auto">Certified Last</span>
             </div>
           )}
         </section>
@@ -172,8 +173,8 @@ export default async function Home() {
         <section className="flex flex-col">
           <div className="flex items-baseline justify-between">
             <h2 className="section-title">Recent trades</h2>
-            <Link href="/trades" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
-              All trades →
+            <Link href="/trades" className="more-link">
+              All trades
             </Link>
           </div>
           {/* On lg the list is absolutely positioned so it can't grow the grid row —
@@ -200,14 +201,14 @@ export default async function Home() {
         <section>
           <div className="flex items-baseline justify-between">
             <h2 className="section-title">{draft.targetSeason} pick race</h2>
-            <Link href="/draft" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
-              Full order →
+            <Link href="/draft" className="more-link">
+              Full order
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {draft.order.map((p) => (
               <div key={p.pick} className="card text-sm">
-                <div className="text-xs font-bold text-gold-400">1.{String(p.pick).padStart(2, '0')}</div>
+                <div className="bib">1.{String(p.pick).padStart(2, '0')}</div>
                 <div className="truncate font-bold">{p.originalName}</div>
                 {p.originalOwner && p.originalOwner !== p.originalName && (
                   <div className="truncate text-xs text-sage-400">{p.originalOwner}</div>

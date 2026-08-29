@@ -34,7 +34,7 @@ export default async function Draft() {
             <tbody>
               {ctx.order.map((p) => (
                 <tr key={p.pick}>
-                  <td className="font-bold text-gold-400">1.{String(p.pick).padStart(2, '0')}</td>
+                  <td><span className="bib">1.{String(p.pick).padStart(2, '0')}</span></td>
                   <td>
                     {p.originalName}
                     {p.originalOwner && p.originalOwner !== p.originalName && (

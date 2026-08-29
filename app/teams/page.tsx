@@ -21,7 +21,7 @@ export default async function Teams() {
           <h1 className="section-title">Division {d}</h1>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {standings.filter((t) => t.division === d).map((t) => (
-              <Link key={t.userId} href={`/teams/${t.userId}`} className="card hover:border-gold-400">
+              <Link key={t.userId} href={`/teams/${t.userId}`} className="card card-hover">
                 <div className="font-bold">{t.name}</div>
                 {t.ownerName && t.ownerName !== t.name && (
                   <div className="text-xs text-sage-400">{t.ownerName}</div>

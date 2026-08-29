@@ -6,12 +6,52 @@ import SeasonCard from '@/app/SeasonCard';
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'History' };
 
+/** Short deterministic abbreviation for a team name: initials of its words
+ *  (single-word names take their first 4 characters), capped at 4 chars. */
+function abbreviate(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length <= 1) return (words[0] ?? '').slice(0, 4).toUpperCase();
+  return words.map((w) => w[0]).join('').slice(0, 4).toUpperCase();
+}
+
+/** Abbreviations for a set of owners, guaranteed unique: a collision is
+ *  resolved by extending the later owner's abbreviation with more characters
+ *  from its (space-stripped) name until it no longer collides. */
+function abbreviateOwners(owners: { userId: string; name: string }[]): Map<string, string> {
+  const used = new Set<string>();
+  const out = new Map<string, string>();
+  for (const o of owners) {
+    const full = o.name.replace(/\s+/g, '').toUpperCase();
+    let abbr = abbreviate(o.name);
+    let len = abbr.length;
+    while (used.has(abbr)) {
+      len++;
+      abbr = len <= full.length ? full.slice(0, len) : abbr + len;
+    }
+    used.add(abbr);
+    out.set(o.userId, abbr);
+  }
+  return out;
+}
+
+/** Win-rate heat tint for a head-to-head cell: gold favors the row team,
+ *  clay the column team; subtler as the record approaches .500. */
+function heatColor(w: number, l: number): string | undefined {
+  const games = w + l;
+  if (!games) return undefined;
+  const r = w / games;
+  if (r === 0.5) return undefined;
+  const a = Math.min(0.08 + 0.44 * Math.abs(r - 0.5), 0.3);
+  return r > 0.5 ? `rgba(233, 189, 94, ${a})` : `rgba(178, 84, 58, ${a})`;
+}
+
 export default async function History() {
   const { seasons } = await getAllSeasonInputs();
   const career = careerStats(seasons);
   const summaries = seasonSummaries(seasons);
   const h2h = headToHead(seasons);
   const owners = career.map((c) => ({ userId: c.userId, name: c.name }));
+  const abbrevs = abbreviateOwners(owners);
 
   return (
     <div className="space-y-8">
@@ -54,8 +94,8 @@ export default async function History() {
         <div className="flex items-baseline justify-between">
           <h2 className="section-title">Season by season</h2>
           {summaries.length > 4 && (
-            <Link href="/history/seasons" className="text-xs uppercase tracking-widest text-sage-400 hover:text-gold-400">
-              View all seasons →
+            <Link href="/history/seasons" className="more-link">
+              View all seasons
             </Link>
           )}
         </div>
@@ -74,7 +114,7 @@ export default async function History() {
               <tr>
                 <th></th>
                 {owners.map((o) => (
-                  <th key={o.userId} className="max-w-16 truncate" title={o.name}>{o.name}</th>
+                  <th key={o.userId} className="text-center" title={o.name}>{abbrevs.get(o.userId)}</th>
                 ))}
               </tr>
             </thead>
@@ -83,16 +123,24 @@ export default async function History() {
                 <tr key={row.userId}>
                   <td className="font-bold">{row.name}</td>
                   {owners.map((col) => {
-                    if (row.userId === col.userId) return <td key={col.userId} className="text-turf-600">—</td>;
+                    if (row.userId === col.userId) return <td key={col.userId} className="text-center text-turf-600">—</td>;
                     const cell = h2h[row.userId]?.[col.userId] ?? { w: 0, l: 0, t: 0 };
                     const cls = cell.w > cell.l ? 'text-gold-400' : cell.w < cell.l ? 'text-sage-400' : '';
-                    return <td key={col.userId} className={cls}>{cell.w}-{cell.l}</td>;
+                    const bg = heatColor(cell.w, cell.l);
+                    return (
+                      <td key={col.userId} className={`text-center ${cls}`} style={bg ? { backgroundColor: bg } : undefined}>
+                        {cell.w}-{cell.l}
+                      </td>
+                    );
                   })}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
+        <p className="text-xs text-sage-400 mt-1">
+          Shaded by win rate — gold favors the row team&apos;s record vs. the column team, clay disfavors it.
+        </p>
       </section>
     </div>
   );
