@@ -930,7 +930,7 @@ describe('playoffSeeds', () => {
       bracket.flatMap((g: any) => [g.t1, g.t2]).filter((t: any) => typeof t === 'number'),
     );
     expect(new Set(seeds.map((t) => t.rosterId))).toEqual(bracketTeams);
-    expect(seeds.slice(0, 2).map((t) => t.rosterId).sort()).toEqual([2, 12]);
+    expect(seeds.slice(0, 2).map((t) => t.rosterId).sort((a, b) => a - b)).toEqual([2, 12]);
   });
 });
 ```
@@ -2308,6 +2308,9 @@ export async function getDraftContext(): Promise<DraftContext> {
           getMatchups(source.league_id, w),
         ]);
         const scored = scoreProjections(proj, source.scoring_settings);
+        // An empty-but-successful response (projections not yet published) must not
+        // silently blend zeros — treat it like a fetch failure so provisional flips.
+        if (scored.size === 0) throw new Error(`no projections published for week ${w}`);
         const optimal: Record<number, number> = {};
         for (const r of rosters) {
           optimal[r.roster_id] = teamOptimal(r.players, scored, source.roster_positions);
@@ -2332,9 +2335,13 @@ export async function getDraftContext(): Promise<DraftContext> {
         return { ...t, wins: line.wins, losses: line.losses, pf: line.pf, maxPf: line.maxPf };
       })
       .sort((a, b) => b.wins - a.wins || b.pf - a.pf);
-    // Better seed advances: seed 1-4 -> finish 1-4, seeds 5-6 lose the QF -> finish 5-6
-    playoffSeeds(projStandings, source.settings.playoff_teams).forEach((t, i) => {
-      if (finishes[t.rosterId] == null) finishes[t.rosterId] = i + 1;
+    // Better seed advances: remaining teams get the best UNUSED finishes in seed order.
+    // (Not i+1: with some placement games already decided — e.g. an upset QF loser
+    // holding finish 5 — blind seed-indexed assignment would duplicate finishes and
+    // violate draftOrder's partition guard.)
+    const unused = [1, 2, 3, 4, 5, 6].filter((p) => !Object.values(finishes).includes(p));
+    playoffSeeds(projStandings, source.settings.playoff_teams).forEach((t) => {
+      if (finishes[t.rosterId] == null) finishes[t.rosterId] = unused.shift()!;
     });
   }
 
@@ -2494,7 +2501,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link
               href="/"
               className="font-display text-2xl font-bold tracking-[0.2em] text-cream-100"
-              style={{ fontFamily: 'var(--font-display)' }}
             >
               DYNASTY
             </Link>
@@ -2542,11 +2548,11 @@ Matchups hero layout (approved mockup): this week's games on top, standings + tr
 Replace `app/page.tsx`:
 ```tsx
 import Link from 'next/link';
-import { getNflState, getMatchups, getProjections, getRosters, getUsers } from '@/lib/sleeper/client';
-import { getCurrentLeague, getSeasonTrades, getDraftContext } from '@/lib/data';
+import { getNflState, getMatchups, getRosters, getUsers } from '@/lib/sleeper/client';
+import { getCurrentLeague, getSeasonTrades, getDraftContext, getScoredProjections } from '@/lib/data';
 import { buildStandings, playoffSeeds } from '@/lib/standings';
-import { scoreProjections, teamOptimal } from '@/lib/projections';
-import { normalizeTrades } from '@/lib/trades';
+import { teamOptimal } from '@/lib/projections';
+import { normalizeTrades, sideSummary } from '@/lib/trades';
 
 export const revalidate = 300;
 
@@ -2571,10 +2577,7 @@ export default async function Home() {
   let points = new Map(matchups.map((m) => [m.roster_id, m.points]));
   if (projected) {
     try {
-      const proj = scoreProjections(
-        await getProjections(league.season, week),
-        league.scoring_settings,
-      );
+      const proj = await getScoredProjections(league, week, rosters);
       points = new Map(
         rosters.map((r) => [r.roster_id, teamOptimal(r.players, proj, league.roster_positions)]),
       );
@@ -2656,12 +2659,7 @@ export default async function Home() {
                 <div key={t.id} className="card text-xs">
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
-                      <span className="text-gold-400">{s.name}</span> gets{' '}
-                      {[
-                        ...s.players.map((p) => p.name),
-                        ...s.picks.map((p) => `${p.season} R${p.round}`),
-                        ...(s.faab ? [`$${s.faab} FAAB`] : []),
-                      ].join(', ') || '—'}
+                      <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
                     </div>
                   ))}
                 </div>
@@ -2757,7 +2755,7 @@ import { notFound } from 'next/navigation';
 import { getRosters, getUsers, getTradedPicks } from '@/lib/sleeper/client';
 import { getAllSeasonInputs, getSeasonTrades, getCurrentLeague } from '@/lib/data';
 import { careerStats } from '@/lib/history';
-import { normalizeTrades, filterTrades } from '@/lib/trades';
+import { normalizeTrades, filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
 
@@ -2811,7 +2809,8 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   }
 
   const groups: [string, string[] | null][] = [
-    ['Starters', roster.starters],
+    // Sleeper marks empty starter slots with the literal id "0" — don't render those.
+    ['Starters', (roster.starters ?? []).filter((id) => id !== '0')],
     ['Bench', (roster.players ?? []).filter(
       (p) => !roster.starters?.includes(p) && !roster.taxi?.includes(p) && !roster.reserve?.includes(p),
     )],
@@ -2822,7 +2821,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   return (
     <div className="space-y-6">
       <header>
-        <h1 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-bold">
+        <h1 className="font-display text-2xl font-bold">
           {teamName(user, roster.roster_id)}
         </h1>
         <p className="text-sm text-sage-400">
@@ -2882,12 +2881,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
                   <div className="text-sage-400">{t.season} · week {t.week}</div>
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
-                      <span className="text-gold-400">{s.name}</span> gets{' '}
-                      {[
-                        ...s.players.map((p) => p.name),
-                        ...s.picks.map((p) => `${p.season} R${p.round} (via ${p.originalName})`),
-                        ...(s.faab ? [`$${s.faab} FAAB`] : []),
-                      ].join(', ') || '—'}
+                      <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
                     </div>
                   ))}
                 </div>
@@ -2978,7 +2972,7 @@ export default async function History() {
             const champ = s.standings.find((t) => t.userId === s.championUserId);
             return (
               <div key={s.season} className="card">
-                <h3 className="mb-1 font-bold" style={{ fontFamily: 'var(--font-display)' }}>
+                <h3 className="font-display mb-1 font-bold">
                   {s.season} {champ ? <span className="text-gold-400">🏆 {champ.name}</span> : <span className="text-sage-400">(in progress)</span>}
                 </h3>
                 <table className="stat-table">
@@ -3069,7 +3063,7 @@ export default async function Draft() {
   return (
     <div className="space-y-8">
       <header>
-        <h1 style={{ fontFamily: 'var(--font-display)' }} className="text-2xl font-bold">
+        <h1 className="font-display text-2xl font-bold">
           {ctx.targetSeason} Rookie Draft
         </h1>
         <p className="text-sm text-sage-400">
@@ -3083,7 +3077,7 @@ export default async function Draft() {
 
       <section>
         <h2 className="section-title">First round order</h2>
-        <div className="card">
+        <div className="card overflow-x-auto">
           <table className="stat-table">
             <thead>
               <tr>
@@ -3178,7 +3172,7 @@ git add app/draft && git commit -m "Add draft page: projected order, full board,
 ```tsx
 import Link from 'next/link';
 import { getAllSeasonInputs, getSeasonTrades } from '@/lib/data';
-import { normalizeTrades, filterTrades } from '@/lib/trades';
+import { normalizeTrades, filterTrades, sideSummary } from '@/lib/trades';
 
 export const revalidate = 300;
 export const metadata = { title: 'Trades' };
@@ -3244,12 +3238,7 @@ export default async function Trades({
                 <Link href={`/teams/${s.userId}`} className="font-bold text-gold-400 hover:underline">
                   {s.name}
                 </Link>{' '}
-                gets{' '}
-                {[
-                  ...s.players.map((p) => `${p.name} (${p.position})`),
-                  ...s.picks.map((p) => `${p.season} R${p.round} via ${p.originalName}`),
-                  ...(s.faab ? [`$${s.faab} FAAB`] : []),
-                ].join(', ') || '—'}
+                gets {sideSummary(s)}
               </div>
             ))}
           </div>
