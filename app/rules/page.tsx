@@ -21,9 +21,11 @@ export default async function Rules() {
         </a>
       </div>
       {sections ? (
-        <div className="grid items-start gap-4 md:grid-cols-2">
+        // CSS columns instead of grid: cards flow to natural height with no
+        // row-alignment gaps (masonry-style).
+        <div className="gap-4 md:columns-2">
           {sections.map((s, i) => (
-            <section key={i} className="card">
+            <section key={i} className="card mb-4 break-inside-avoid">
               {s.heading && <h2 className="section-title">{s.heading}</h2>}
               {/* Sanitized through a strict whitelist in lib/docs.ts before it gets here. */}
               <div className="doc-content" dangerouslySetInnerHTML={{ __html: s.html }} />
