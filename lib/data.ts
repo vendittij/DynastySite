@@ -26,7 +26,7 @@ const REGULAR_SEASON_WEEKS = 14;
 // Bump when the SHAPE of any cached derived value changes — Vercel's data cache
 // survives deployments, so unversioned keys would serve stale-shaped objects
 // for up to one revalidate window after a deploy.
-const CACHE_VERSION = 'v3'; // v3: NormalizedTrade gained `offseason`
+const CACHE_VERSION = 'v4'; // v4: DraftPickView gained `ownerUserId`
 
 export async function cachedCall<T>(
   fn: () => Promise<T>,
@@ -220,6 +220,8 @@ export interface DraftPickView {
   ownerName: string;
   /** Sleeper username of the pick's current holder. */
   ownerUser: string;
+  /** Sleeper user id of the pick's current holder (for /teams/[userId] links). */
+  ownerUserId: string;
   wins: number;
   losses: number;
   maxPf: number;
@@ -350,6 +352,7 @@ async function computeDraftContext(): Promise<DraftContext> {
   }
   const nameOf = (rid: number) => standings.find((t) => t.rosterId === rid)!.name;
   const ownerOf = (rid: number) => standings.find((t) => t.rosterId === rid)!.ownerName;
+  const userIdOf = (rid: number) => standings.find((t) => t.rosterId === rid)!.userId;
   const fullyLocked = seasonOver && Object.keys(realFinishes).length >= 6;
 
   const view = (round: number): DraftPickView[] =>
@@ -365,6 +368,7 @@ async function computeDraftContext(): Promise<DraftContext> {
         ownerRosterId: owner,
         ownerName: nameOf(owner),
         ownerUser: ownerOf(owner),
+        ownerUserId: userIdOf(owner),
         wins: line.wins,
         losses: line.losses,
         maxPf: line.maxPf,

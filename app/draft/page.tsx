@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { getDraftContext } from '@/lib/data';
 import { winBucket } from '@/lib/draft-order';
 
@@ -33,7 +34,7 @@ export default async function Draft() {
             </thead>
             <tbody>
               {ctx.order.map((p) => (
-                <tr key={p.pick}>
+                <tr key={p.pick} className="tr-link">
                   <td><span className="bib">1.{String(p.pick).padStart(2, '0')}</span></td>
                   <td>
                     {p.originalName}
@@ -42,7 +43,9 @@ export default async function Draft() {
                     )}
                   </td>
                   <td className={p.ownerRosterId !== p.originalRosterId ? 'text-gold-400' : ''}>
-                    {p.ownerUser}
+                    <Link href={`/teams/${p.ownerUserId}`} className="row-anchor">
+                      {p.ownerUser}
+                    </Link>
                   </td>
                   <td className="num">{p.wins}-{p.losses}</td>
                   <td>

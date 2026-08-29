@@ -151,9 +151,9 @@ export default async function Home() {
                   </thead>
                   <tbody>
                     {standings.filter((t) => t.division === d).map((t) => (
-                      <tr key={t.rosterId}>
+                      <tr key={t.rosterId} className="tr-link">
                         <td>
-                          <Link href={`/teams/${t.userId}`} className="hover:text-gold-400">
+                          <Link href={`/teams/${t.userId}`} className="row-anchor">
                             {seeds.includes(t.rosterId) ? '★ ' : ''}{t.name}
                           </Link>
                           {t.ownerName && t.ownerName !== t.name && (
@@ -210,21 +210,33 @@ export default async function Home() {
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {draft.order.map((p) => (
-              <div key={p.pick} className="card text-sm">
-                <div className="bib">1.{String(p.pick).padStart(2, '0')}</div>
-                <div className="truncate font-bold">{p.originalName}</div>
-                {p.originalOwner && p.originalOwner !== p.originalName && (
-                  <div className="truncate text-xs text-sage-400">{p.originalOwner}</div>
-                )}
-                <div className="mt-1 whitespace-nowrap text-xs text-sage-400">
-                  proj {p.wins}-{p.losses} · {p.maxPf.toFixed(1)}
+            {draft.order.map((p) => {
+              const ownerUserId = standings.find((t) => t.rosterId === p.ownerRosterId)?.userId;
+              const content = (
+                <>
+                  <div className="bib">1.{String(p.pick).padStart(2, '0')}</div>
+                  <div className="truncate font-bold">{p.originalName}</div>
+                  {p.originalOwner && p.originalOwner !== p.originalName && (
+                    <div className="truncate text-xs text-sage-400">{p.originalOwner}</div>
+                  )}
+                  <div className="mt-1 whitespace-nowrap text-xs text-sage-400">
+                    proj {p.wins}-{p.losses} · {p.maxPf.toFixed(1)}
+                  </div>
+                  {p.ownerRosterId !== p.originalRosterId && (
+                    <div className="truncate text-xs text-gold-400">→ {p.ownerUser}</div>
+                  )}
+                </>
+              );
+              return ownerUserId ? (
+                <Link key={p.pick} href={`/teams/${ownerUserId}`} className="card card-hover text-sm">
+                  {content}
+                </Link>
+              ) : (
+                <div key={p.pick} className="card text-sm">
+                  {content}
                 </div>
-                {p.ownerRosterId !== p.originalRosterId && (
-                  <div className="truncate text-xs text-gold-400">→ {p.ownerUser}</div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </section>
       )}

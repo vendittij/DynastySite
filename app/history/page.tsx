@@ -90,9 +90,9 @@ export default async function History() {
             </thead>
             <tbody>
               {career.map((c) => (
-                <tr key={c.userId}>
+                <tr key={c.userId} className="tr-link">
                   <td>
-                    <Link href={`/teams/${c.userId}`} className="hover:text-gold-400">{c.name}</Link>
+                    <Link href={`/teams/${c.userId}`} className="row-anchor">{c.name}</Link>
                     {c.ownerName && c.ownerName !== c.name && (
                       <div className="text-xs text-sage-400">{c.ownerName}</div>
                     )}

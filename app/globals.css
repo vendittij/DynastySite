@@ -190,6 +190,20 @@ a { transition: color 0.15s ease; }
 .medal-2 { background: linear-gradient(160deg, #d9d9d0, #8f9389); color: var(--color-turf-900); }
 .medal-3 { background: linear-gradient(160deg, #d29a6b, #8a5a34); color: var(--color-turf-900); }
 
+/* Clickable table row: the name cell's link stretches over the whole row. */
+.tr-link {
+  position: relative;
+  cursor: pointer;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+.tr-link:hover {
+  background: rgba(233, 189, 94, 0.06);
+  box-shadow: inset 2px 0 0 var(--color-brass-lo);
+}
+.tr-link:hover .row-anchor { color: var(--color-gold-400); }
+.row-anchor::after { content: ""; position: absolute; inset: 0; }
+.row-anchor:focus-visible::after { outline: 2px solid var(--color-gold-400); outline-offset: -2px; }
+
 /* Small pill badge, e.g. "Preseason" next to a section-title. */
 .badge {
   display: inline-block;
