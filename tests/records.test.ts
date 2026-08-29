@@ -83,7 +83,8 @@ describe('seasonRecords', () => {
     const sr = seasonRecords(seasons);
     expect(sr.bestSeasons).toHaveLength(5);
     expect(sr.bestSeasons[0].wins).toBeGreaterThan(sr.worstSeasons[0].wins);
-    expect(sr.mostPoints[0].pf).toBeGreaterThanOrEqual(sr.mostPoints[4].pf);
+    expect(sr.mostPoints).toHaveLength(10);
+    expect(sr.mostPoints[0].pf).toBeGreaterThanOrEqual(sr.mostPoints[9].pf);
     expect(sr.bestSeasons[0].name.length).toBeGreaterThan(0);
   });
 });

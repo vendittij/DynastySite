@@ -71,7 +71,7 @@ export default async function Trades({
         {trades.map((t) => (
           <div key={t.id} className="card text-sm">
             <div className="mb-1 text-xs text-sage-400">
-              {t.season} · week {t.week} ·{' '}
+              {t.season} · {t.offseason ? 'Offseason' : `week ${t.week}`} ·{' '}
               {new Date(t.date).toLocaleDateString('en-US', { timeZone: 'America/New_York' })}
             </div>
             {t.sides.map((s) => (

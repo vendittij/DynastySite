@@ -26,7 +26,7 @@ const REGULAR_SEASON_WEEKS = 14;
 // Bump when the SHAPE of any cached derived value changes — Vercel's data cache
 // survives deployments, so unversioned keys would serve stale-shaped objects
 // for up to one revalidate window after a deploy.
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3'; // v3: NormalizedTrade gained `offseason`
 
 export async function cachedCall<T>(
   fn: () => Promise<T>,

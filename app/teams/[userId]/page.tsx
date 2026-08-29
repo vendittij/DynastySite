@@ -150,7 +150,9 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
             <div className="max-h-96 space-y-2 overflow-y-auto">
               {trades.map((t) => (
                 <div key={t.id} className="card text-xs">
-                  <div className="text-sage-400">{t.season} · week {t.week}</div>
+                  <div className="text-sage-400">
+                    {t.season} · {t.offseason ? 'Offseason' : `week ${t.week}`}
+                  </div>
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
                       <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}

@@ -26,9 +26,6 @@ export default async function DocSection({ doc }: { doc: LeagueDoc }) {
           </div>
         )}
       </section>
-      <p className="text-xs text-sage-400">
-        Mirrored live from the league&apos;s Google Doc — edits there show up here within the hour.
-      </p>
     </div>
   );
 }

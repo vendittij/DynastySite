@@ -117,6 +117,6 @@ export function seasonRecords(seasons: SeasonInput[]) {
   return {
     bestSeasons: top(rows, winPct, 'desc'),
     worstSeasons: top(rows, winPct, 'asc'),
-    mostPoints: top(rows, (t) => t.pf, 'desc'),
+    mostPoints: top(rows, (t) => t.pf, 'desc', 10),
   };
 }

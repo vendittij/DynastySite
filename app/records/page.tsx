@@ -4,7 +4,7 @@ import { recordBook, streaks, seasonRecords } from '@/lib/records';
 import type { GameResult } from '@/lib/history';
 
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
-export const metadata = { title: 'Records' };
+export const metadata = { title: 'Record Book' };
 
 function GameTable({ title, rows, value }: {
   title: string;

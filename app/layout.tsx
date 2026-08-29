@@ -14,7 +14,7 @@ const NAV = [
   ['/history', 'History'],
   ['/draft', 'Draft'],
   ['/trades', 'Trades'],
-  ['/records', 'Records'],
+  ['/records', 'Record Book'],
   ['/rules', 'Rules'],
   ['/punishments', 'Punishments'],
 ] as const;

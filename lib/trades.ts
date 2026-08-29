@@ -26,7 +26,17 @@ export interface NormalizedTrade {
   season: string;
   week: number;
   date: number; // epoch ms
+  /** Made before that season's NFL kickoff (Sleeper still marks these week 1). */
+  offseason: boolean;
   sides: TradeSide[];
+}
+
+/** NFL kickoff: the Thursday after Labor Day (first Monday of September). */
+export function seasonKickoff(season: string): Date {
+  const year = parseInt(season, 10);
+  const sep1Day = new Date(Date.UTC(year, 8, 1)).getUTCDay();
+  const laborDay = 1 + ((8 - sep1Day) % 7);
+  return new Date(Date.UTC(year, 8, laborDay + 3));
 }
 
 export interface SeasonTrades {
@@ -85,6 +95,7 @@ export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
         season: s.season,
         week: tx.leg,
         date: tx.created,
+        offseason: tx.created < seasonKickoff(s.season).getTime(),
         sides: [...sides.values()],
       });
     }

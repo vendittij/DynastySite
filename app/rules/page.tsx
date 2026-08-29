@@ -21,7 +21,7 @@ export default async function Rules() {
         </a>
       </div>
       {sections ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           {sections.map((s, i) => (
             <section key={i} className="card">
               {s.heading && <h2 className="section-title">{s.heading}</h2>}
@@ -35,9 +35,6 @@ export default async function Rules() {
           Couldn&apos;t load the rules right now — use the source link above.
         </div>
       )}
-      <p className="text-xs text-sage-400">
-        Mirrored live from the league&apos;s Google Doc — edits there show up here within the hour.
-      </p>
     </div>
   );
 }

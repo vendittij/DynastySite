@@ -32,6 +32,17 @@ describe('normalizeTrades', () => {
     }
   });
 
+  it('flags trades made before NFL kickoff as offseason', () => {
+    // Transaction 1232159530574430209 was created May 2025 but Sleeper marks it week 1.
+    const mayTrade = trades.find((t) => t.id === '1232159530574430209')!;
+    expect(mayTrade.week).toBe(1);
+    expect(mayTrade.offseason).toBe(true);
+    // Anything from week 2 onward is by definition in-season.
+    for (const t of trades.filter((x) => x.week >= 2)) {
+      expect(t.offseason, `trade ${t.id} (${t.season} wk ${t.week})`).toBe(false);
+    }
+  });
+
   it('resolves pick origins: a 2027 2nd traded in 2025 wk1 from roster 5 to roster 1', () => {
     const t = trades.find((x) => x.id === '1232159530574430209')!;
     const receiver = t.sides.find((s) => s.rosterId === 1)!;
