@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { getAllSeasonInputs } from '@/lib/data';
-import { careerStats, seasonSummaries, headToHead } from '@/lib/history';
+import { careerStats, seasonSummaries, headToHead, allGames, type GameResult } from '@/lib/history';
 import SeasonCard from '@/app/SeasonCard';
+import Sparkline from '@/app/Sparkline';
 
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'History' };
@@ -53,6 +54,28 @@ export default async function History() {
   const owners = career.map((c) => ({ userId: c.userId, name: c.name }));
   const abbrevs = abbreviateOwners(owners);
 
+  // Per-owner chronological weekly-PF series (regular season + winners-bracket
+  // playoffs — same game set `careerStats` uses for `highWeek`), for the
+  // Trend sparkline column.
+  const gamesByOwner = new Map<string, GameResult[]>();
+  for (const g of allGames(seasons)) {
+    const arr = gamesByOwner.get(g.userId);
+    if (arr) arr.push(g);
+    else gamesByOwner.set(g.userId, [g]);
+  }
+  const weeklyPFByOwner = new Map<string, { values: number[]; label: string }>();
+  for (const [userId, games] of gamesByOwner) {
+    games.sort((a, b) => a.season.localeCompare(b.season) || a.week - b.week);
+    const values = games.map((g) => g.points);
+    const firstSeason = games[0].season;
+    const lastSeason = games[games.length - 1].season;
+    const seasonSpan = firstSeason === lastSeason ? firstSeason : `${firstSeason}–${lastSeason}`;
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    const label = `Weekly PF, ${seasonSpan}, min ${min.toFixed(1)}, max ${max.toFixed(1)}`;
+    weeklyPFByOwner.set(userId, { values, label });
+  }
+
   return (
     <div className="space-y-8">
       <section>
@@ -62,7 +85,7 @@ export default async function History() {
             <thead>
               <tr>
                 <th>Owner</th><th className="num">W-L-T</th><th className="num">Win %</th><th className="num">PF</th><th className="num">PA</th>
-                <th className="num">Playoffs</th><th>Titles</th><th>2nd</th><th>Best</th><th>High week</th>
+                <th className="num">Playoffs</th><th>Titles</th><th>2nd</th><th>Best</th><th>High week</th><th>Trend</th>
               </tr>
             </thead>
             <tbody>
@@ -83,6 +106,12 @@ export default async function History() {
                   <td>{c.runnerUps || '—'}</td>
                   <td>{c.bestFinish ?? '—'}</td>
                   <td>{c.highWeek.points.toFixed(1)} <span className="text-sage-400">({c.highWeek.season})</span></td>
+                  <td>
+                    {(() => {
+                      const series = weeklyPFByOwner.get(c.userId);
+                      return <Sparkline values={series?.values ?? []} label={series?.label} />;
+                    })()}
+                  </td>
                 </tr>
               ))}
             </tbody>

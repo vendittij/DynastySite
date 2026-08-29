@@ -6,6 +6,16 @@ import type { GameResult } from '@/lib/history';
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'Record Book' };
 
+function RankCell({ i }: { i: number }) {
+  return i < 3 ? (
+    <td className="w-6">
+      <span className={`medal medal-${i + 1}`}>{i + 1}</span>
+    </td>
+  ) : (
+    <td className="w-6 text-sage-400">{i + 1}</td>
+  );
+}
+
 function GameTable({ title, rows, value }: {
   title: string;
   rows: (GameResult & { margin?: number })[];
@@ -18,7 +28,7 @@ function GameTable({ title, rows, value }: {
         <tbody>
           {rows.map((g, i) => (
             <tr key={i}>
-              <td className="w-6 text-sage-400">{i + 1}</td>
+              <RankCell i={i} />
               <td>{g.name}</td>
               <td className="font-bold text-gold-400">{value(g)}</td>
               <td className="text-sage-400">
@@ -78,7 +88,7 @@ export default async function Records() {
             <tbody>
               {sr.bestSeasons.map((t, i) => (
                 <tr key={`b${i}`}>
-                  <td className="w-6 text-sage-400">{i + 1}</td>
+                  <RankCell i={i} />
                   <td>{t.name}</td>
                   <td className="num font-bold text-gold-400">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
                   <td className="num text-sage-400">{t.season}</td>
@@ -93,7 +103,7 @@ export default async function Records() {
             <tbody>
               {sr.worstSeasons.map((t, i) => (
                 <tr key={`ws${i}`}>
-                  <td className="w-6 text-sage-400">{i + 1}</td>
+                  <RankCell i={i} />
                   <td>{t.name}</td>
                   <td className="num font-bold text-sage-400">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
                   <td className="num text-sage-400">{t.season}</td>
@@ -108,7 +118,7 @@ export default async function Records() {
             <tbody>
               {sr.mostPoints.map((t, i) => (
                 <tr key={`mp${i}`}>
-                  <td className="w-6 text-sage-400">{i + 1}</td>
+                  <RankCell i={i} />
                   <td>{t.name}</td>
                   <td className="num font-bold text-gold-400">{t.pf.toFixed(1)}</td>
                   <td className="num text-sage-400">{t.season}</td>

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { TrophyIcon, ToiletIcon } from '@/app/icons';
 import { getNflState, getMatchups, getRosters, getUsers, getLosersBracket } from '@/lib/sleeper/client';
 import { getCurrentLeague, getTrades, getDraftContext, getScoredProjections, getAllSeasonInputs } from '@/lib/data';
 import { buildStandings, playoffSeeds } from '@/lib/standings';
@@ -112,7 +113,7 @@ export default async function Home() {
           {honors.champion && (
             <div className="card-featured flex items-baseline justify-between gap-2">
               <span className="text-sm">
-                🏆 <span className="text-xs uppercase tracking-widest text-sage-400">{honors.champion.season} Champion</span>{' '}
+                <TrophyIcon className="inline-block align-[-0.125em] text-gold-400" /> <span className="text-xs uppercase tracking-widest text-sage-400">{honors.champion.season} Champion</span>{' '}
                 <Link href={`/teams/${honors.champion.userId}`} className="font-bold text-gold-400 hover:underline">
                   {honors.champion.name}
                 </Link>{' '}
@@ -123,7 +124,7 @@ export default async function Home() {
           {honors.sacko && (
             <div className="card-shame flex items-baseline justify-between gap-2">
               <span className="text-sm">
-                🚽 <span className="text-xs uppercase tracking-widest text-sage-400">{honors.sacko.season} Sacko</span>{' '}
+                <ToiletIcon className="inline-block align-[-0.125em] text-sage-400" /> <span className="text-xs uppercase tracking-widest text-sage-400">{honors.sacko.season} Sacko</span>{' '}
                 <Link href={`/teams/${honors.sacko.userId}`} className="font-bold hover:underline">
                   {honors.sacko.name}
                 </Link>{' '}
@@ -137,7 +138,10 @@ export default async function Home() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="lg:col-span-2">
-          <h2 className="section-title">Standings</h2>
+          <div className="flex items-baseline gap-2">
+            <h2 className="section-title">Standings</h2>
+            {!played && <span className="badge">Preseason</span>}
+          </div>
           <div className="grid gap-4 md:grid-cols-3">
             {divisions.map((d) => (
               <div key={d} className="card">
