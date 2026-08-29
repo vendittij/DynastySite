@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { normalizeTrades, filterTrades, type SeasonTrades } from '@/lib/trades';
+import { normalizeTrades, filterTrades, sideSummary, type SeasonTrades } from '@/lib/trades';
 
 const fx = (n: string) => JSON.parse(readFileSync(`tests/fixtures/${n}.json`, 'utf8'));
 
@@ -51,5 +51,45 @@ describe('filterTrades', () => {
     const byUser = filterTrades(trades, { userId: someUser });
     expect(byUser.length).toBeGreaterThan(0);
     expect(byUser.every((t) => t.sides.some((s) => s.userId === someUser))).toBe(true);
+  });
+});
+
+describe('sideSummary', () => {
+  it('says what a pure-FAAB-sender gave instead of rendering as empty', () => {
+    const s2025 = seasons.find((s) => s.season === '2025')!;
+    // Cash-for-player: roster 5 receives player 9494, roster 1 receives only $250 FAAB
+    // going the other way would leave roster 5's side empty without faabSent tracking.
+    const cashOnly: SeasonTrades = {
+      ...s2025,
+      transactions: [{
+        transaction_id: 'cash-for-player',
+        type: 'trade',
+        status: 'complete',
+        roster_ids: [1, 5],
+        adds: { '9494': 1 },
+        drops: null,
+        draft_picks: [],
+        waiver_budget: [{ sender: 1, receiver: 5, amount: 250 }],
+        created: 1,
+        leg: 1,
+      }],
+    };
+    const [trade] = normalizeTrades([cashOnly]);
+    const playerSide = trade.sides.find((s) => s.rosterId === 1)!;
+    const cashSide = trade.sides.find((s) => s.rosterId === 5)!;
+    expect(sideSummary(cashSide)).toBe('$250 FAAB');
+    expect(playerSide.players).toHaveLength(1);
+    expect(playerSide.faabSent).toBe(250);
+    // A side with no received assets but FAAB sent reports the send:
+    const pureSender = { ...playerSide, players: [], picks: [], faab: 0 };
+    expect(sideSummary(pureSender)).toBe('nothing (sent $250 FAAB)');
+  });
+
+  it('labels a reacquired own pick instead of "via self"', () => {
+    const side = {
+      rosterId: 8, userId: 'u', name: 'Team', players: [], faab: 0, faabSent: 0,
+      picks: [{ season: '2025', round: 2, originalRosterId: 8, originalName: 'Team' }],
+    };
+    expect(sideSummary(side)).toBe('2025 R2 (own pick back)');
   });
 });

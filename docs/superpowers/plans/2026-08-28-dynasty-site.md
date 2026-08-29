@@ -2553,7 +2553,7 @@ import { getNflState, getMatchups, getProjections, getRosters, getUsers } from '
 import { getCurrentLeague, getSeasonTrades, getDraftContext } from '@/lib/data';
 import { buildStandings, playoffSeeds } from '@/lib/standings';
 import { scoreProjections, teamOptimal } from '@/lib/projections';
-import { normalizeTrades } from '@/lib/trades';
+import { normalizeTrades, sideSummary } from '@/lib/trades';
 
 export const revalidate = 300;
 
@@ -2663,12 +2663,7 @@ export default async function Home() {
                 <div key={t.id} className="card text-xs">
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
-                      <span className="text-gold-400">{s.name}</span> gets{' '}
-                      {[
-                        ...s.players.map((p) => p.name),
-                        ...s.picks.map((p) => `${p.season} R${p.round}`),
-                        ...(s.faab ? [`$${s.faab} FAAB`] : []),
-                      ].join(', ') || '—'}
+                      <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
                     </div>
                   ))}
                 </div>
@@ -2764,7 +2759,7 @@ import { notFound } from 'next/navigation';
 import { getRosters, getUsers, getTradedPicks } from '@/lib/sleeper/client';
 import { getAllSeasonInputs, getSeasonTrades, getCurrentLeague } from '@/lib/data';
 import { careerStats } from '@/lib/history';
-import { normalizeTrades, filterTrades } from '@/lib/trades';
+import { normalizeTrades, filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
 
@@ -2889,12 +2884,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
                   <div className="text-sage-400">{t.season} · week {t.week}</div>
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
-                      <span className="text-gold-400">{s.name}</span> gets{' '}
-                      {[
-                        ...s.players.map((p) => p.name),
-                        ...s.picks.map((p) => `${p.season} R${p.round} (via ${p.originalName})`),
-                        ...(s.faab ? [`$${s.faab} FAAB`] : []),
-                      ].join(', ') || '—'}
+                      <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
                     </div>
                   ))}
                 </div>
@@ -3185,7 +3175,7 @@ git add app/draft && git commit -m "Add draft page: projected order, full board,
 ```tsx
 import Link from 'next/link';
 import { getAllSeasonInputs, getSeasonTrades } from '@/lib/data';
-import { normalizeTrades, filterTrades } from '@/lib/trades';
+import { normalizeTrades, filterTrades, sideSummary } from '@/lib/trades';
 
 export const revalidate = 300;
 export const metadata = { title: 'Trades' };
@@ -3251,12 +3241,7 @@ export default async function Trades({
                 <Link href={`/teams/${s.userId}`} className="font-bold text-gold-400 hover:underline">
                   {s.name}
                 </Link>{' '}
-                gets{' '}
-                {[
-                  ...s.players.map((p) => `${p.name} (${p.position})`),
-                  ...s.picks.map((p) => `${p.season} R${p.round} via ${p.originalName}`),
-                  ...(s.faab ? [`$${s.faab} FAAB`] : []),
-                ].join(', ') || '—'}
+                gets {sideSummary(s)}
               </div>
             ))}
           </div>

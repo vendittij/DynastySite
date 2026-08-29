@@ -15,7 +15,10 @@ export interface TradeSide {
   name: string;
   players: { id: string; name: string; position: string }[];
   picks: TradePick[];
+  /** FAAB received in this trade. */
   faab: number;
+  /** FAAB sent away in this trade (so a pure-cash side never renders as empty). */
+  faabSent: number;
 }
 
 export interface NormalizedTrade {
@@ -52,7 +55,7 @@ export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
             rosterId,
             userId: userByRoster.get(rosterId) ?? '',
             name: nameByRoster.get(rosterId) ?? `Roster ${rosterId}`,
-            players: [], picks: [], faab: 0,
+            players: [], picks: [], faab: 0, faabSent: 0,
           });
         }
         return sides.get(rosterId)!;
@@ -70,7 +73,10 @@ export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
           originalName: nameByRoster.get(pick.roster_id) ?? `Roster ${pick.roster_id}`,
         });
       }
-      for (const wb of tx.waiver_budget ?? []) side(wb.receiver).faab += wb.amount;
+      for (const wb of tx.waiver_budget ?? []) {
+        side(wb.receiver).faab += wb.amount;
+        side(wb.sender).faabSent += wb.amount;
+      }
       out.push({
         id: tx.transaction_id,
         season: s.season,
@@ -93,4 +99,24 @@ export function filterTrades(
       (!by.userId || t.sides.some((s) => s.userId === by.userId)) &&
       (!by.playerId || t.sides.some((s) => s.players.some((p) => p.id === by.playerId))),
   );
+}
+
+/**
+ * One-line summary of what a side received. Pick origins use the team names from
+ * the season the trade happened in (intentionally historical — "Picks owned" on
+ * team pages uses current names instead). A side that received nothing but sent
+ * FAAB says so rather than rendering as empty.
+ */
+export function sideSummary(s: TradeSide): string {
+  const parts = [
+    ...s.players.map((p) => `${p.name} (${p.position})`),
+    ...s.picks.map((p) =>
+      p.originalRosterId === s.rosterId
+        ? `${p.season} R${p.round} (own pick back)`
+        : `${p.season} R${p.round} via ${p.originalName}`,
+    ),
+    ...(s.faab ? [`$${s.faab} FAAB`] : []),
+  ];
+  if (parts.length === 0) return s.faabSent ? `nothing (sent $${s.faabSent} FAAB)` : '—';
+  return parts.join(', ');
 }
