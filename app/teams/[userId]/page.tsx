@@ -338,28 +338,32 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
           <div className="card">
             <h2 className="section-title">Roster</h2>
             <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
-              {groups.map(([label, ids]) => (
-                <div key={label}>
-                  <h3 className="mb-1 text-[0.7rem] uppercase tracking-[0.1em] text-sage-400">{label}</h3>
-                  <table className="stat-table">
-                    <tbody>
-                      {(ids ?? []).map((id, i) => {
-                        const p = playerInfo(id);
-                        return (
-                          <tr key={`${id}-${i}`}>
-                            <td className="w-10 text-sage-400">{p.p}</td>
-                            <td>{p.n}</td>
-                            <td className="text-sage-400">{p.t ?? ''}</td>
-                          </tr>
-                        );
-                      })}
-                      {(ids ?? []).length === 0 && (
-                        <tr><td className="text-sage-400">Empty</td></tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              ))}
+              {groups.map(([label, ids]) => {
+                // The active lineup wears the working accent; reserves recede.
+                const starter = label === 'Starters';
+                return (
+                  <div key={label}>
+                    <h3 className="mb-1 text-[0.7rem] uppercase tracking-[0.1em] text-sage-400">{label}</h3>
+                    <table className="stat-table">
+                      <tbody>
+                        {(ids ?? []).map((id, i) => {
+                          const p = playerInfo(id);
+                          return (
+                            <tr key={`${id}-${i}`}>
+                              <td className={`w-10 ${starter ? 'font-semibold text-gold-400' : 'text-sage-400'}`}>{p.p}</td>
+                              <td className={starter ? 'font-medium' : 'text-cream-300'}>{p.n}</td>
+                              <td className="text-sage-400">{p.t ?? ''}</td>
+                            </tr>
+                          );
+                        })}
+                        {(ids ?? []).length === 0 && (
+                          <tr><td className="text-sage-400">Empty</td></tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })}
             </div>
           </div>
         </section>
