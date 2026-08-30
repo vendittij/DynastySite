@@ -47,7 +47,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
         <Footer />
-        <Analytics />
+        {/* @vercel/analytics@2's client chunk fails to resolve under `next dev`
+            (webpack "reading 'call'" TypeError that kills hydration site-wide);
+            it's a no-op outside production anyway, so only mount it there. */}
+        {process.env.NODE_ENV === 'production' && <Analytics />}
         <SpeedInsights />
       </body>
     </html>
