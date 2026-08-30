@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getRosters, getUsers, getTradedPicks, getLosersBracket, REVAL } from '@/lib/sleeper/client';
 import { getAllSeasonInputs, getTrades, getCurrentLeague } from '@/lib/data';
-import { careerStats, seasonSummaries, headToHead, type CareerStats } from '@/lib/history';
+import { careerStats, seasonSummaries, headToHead, franchiseScorers, type CareerStats } from '@/lib/history';
 import { playoffFinishes, bracketRosterIds } from '@/lib/bracket';
 import { filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
@@ -212,6 +212,10 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   }
   const partner = [...partnerCounts.values()].sort((a, b) => b.count - a.count)[0] ?? null;
 
+  // Ring of honor: the five players who scored the most in this owner's
+  // starting lineup, all time, on the roster today or long gone.
+  const legends = franchiseScorers(seasons, userId).slice(0, 5);
+
   const played = me.wins + me.losses + me.ties > 0;
   const est = teamSeasons[0]?.season ?? current.season;
   const name = teamName(user, roster.roster_id);
@@ -369,6 +373,37 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
         </section>
 
         <section className="space-y-6">
+          {legends.length > 0 && (
+            <div className="card">
+              <h2 className="section-title">Ring of honor</h2>
+              <table className="stat-table">
+                <tbody>
+                  {legends.map((l, i) => {
+                    const p = playerInfo(l.playerId);
+                    return (
+                      <tr key={l.playerId}>
+                        <td className="w-8">
+                          {i < 3
+                            ? <span className={`medal medal-${i + 1}`}>{i + 1}</span>
+                            : <span className="pl-1 text-sage-400">{i + 1}</span>}
+                        </td>
+                        <td>
+                          {p.n}<span className="text-sage-400"> · {p.p}</span>
+                          <div className="text-[0.65rem] text-sage-400">
+                            {l.firstSeason === l.lastSeason ? l.firstSeason : `${l.firstSeason}–${l.lastSeason}`}
+                          </div>
+                        </td>
+                        <td className="num">{l.points.toFixed(1)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              <p className="mt-2 text-[0.65rem] uppercase tracking-[0.1em] text-sage-400">
+                Points scored in this owner&apos;s starting lineup
+              </p>
+            </div>
+          )}
           <div className="card">
             <h2 className="section-title">Picks owned</h2>
             <ul className="text-sm">

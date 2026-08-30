@@ -8,6 +8,8 @@ export interface MatchupCell {
   roster_id: number;
   matchup_id: number | null;
   points: number;
+  /** Starter points that week, player id -> points (franchise top scorers). */
+  sp?: Record<string, number>;
 }
 
 export interface SeasonInput {
@@ -198,6 +200,46 @@ export function careerStats(seasons: SeasonInput[]): CareerStats[] {
     c.winPct = games ? round2(((c.wins + c.ties / 2) / games) * 100) : 0;
   }
   return [...byUser.values()].sort((a, b) => b.winPct - a.winPct || b.wins - a.wins);
+}
+
+export interface FranchiseScorer {
+  playerId: string;
+  points: number;
+  firstSeason: string;
+  lastSeason: string;
+}
+
+/**
+ * All-time top scorers FOR one owner: points a player scored while in that
+ * owner's starting lineup, across every season they were rostered — counting
+ * the games that count (regular season + winners bracket, no consolation).
+ */
+export function franchiseScorers(seasons: SeasonInput[], userId: string): FranchiseScorer[] {
+  const totals = new Map<string, FranchiseScorer>();
+  for (const s of [...seasons].sort((a, b) => a.season.localeCompare(b.season))) {
+    const rosterId = s.rosters.find((r) => r.owner_id === userId)?.roster_id;
+    if (rosterId == null) continue;
+    const playoffWeeks = new Set(
+      playoffGames(s.bracket, s.playoffWeekStart)
+        .filter((g) => g.rosterIds.includes(rosterId))
+        .map((g) => g.week),
+    );
+    for (const [weekStr, cells] of Object.entries(s.matchupsByWeek)) {
+      const week = Number(weekStr);
+      if (week > s.throughWeek) continue;
+      if (week >= s.playoffWeekStart && !playoffWeeks.has(week)) continue;
+      const sp = cells.find((c) => c.roster_id === rosterId)?.sp;
+      if (!sp) continue;
+      for (const [playerId, points] of Object.entries(sp)) {
+        const e = totals.get(playerId)
+          ?? { playerId, points: 0, firstSeason: s.season, lastSeason: s.season };
+        e.points = round2(e.points + points);
+        e.lastSeason = s.season;
+        totals.set(playerId, e);
+      }
+    }
+  }
+  return [...totals.values()].sort((a, b) => b.points - a.points);
 }
 
 export interface SeasonSummary {

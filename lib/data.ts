@@ -26,7 +26,22 @@ const REGULAR_SEASON_WEEKS = 14;
 // Bump when the SHAPE of any cached derived value changes — Vercel's data cache
 // survives deployments, so unversioned keys would serve stale-shaped objects
 // for up to one revalidate window after a deploy.
-const CACHE_VERSION = 'v4'; // v4: DraftPickView gained `ownerUserId`
+const CACHE_VERSION = 'v5'; // v5: MatchupCell gained `sp` (starter points)
+
+/** Starter points that week, keyed by player id. Empty slots are the literal
+    id "0"; starters_points aligns by index (fall back to players_points). */
+function starterPoints(m: {
+  starters: string[] | null;
+  starters_points?: number[] | null;
+  players_points?: Record<string, number> | null;
+}): Record<string, number> {
+  const sp: Record<string, number> = {};
+  (m.starters ?? []).forEach((id, i) => {
+    if (id === '0') return;
+    sp[id] = m.starters_points?.[i] ?? m.players_points?.[id] ?? 0;
+  });
+  return sp;
+}
 
 export async function cachedCall<T>(
   fn: () => Promise<T>,
@@ -102,8 +117,11 @@ export async function getSeasonInput(
   );
   const matchupsByWeek: SeasonInput['matchupsByWeek'] = {};
   weeks.forEach((w, i) => {
-    matchupsByWeek[w] = matchupLists[i].map(({ roster_id, matchup_id, points }) => ({
-      roster_id, matchup_id, points,
+    matchupsByWeek[w] = matchupLists[i].map((m) => ({
+      roster_id: m.roster_id,
+      matchup_id: m.matchup_id,
+      points: m.points,
+      sp: starterPoints(m),
     }));
   });
   return {

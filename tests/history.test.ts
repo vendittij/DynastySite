@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { careerStats, seasonSummaries, headToHead, type SeasonInput } from '@/lib/history';
+import {
+  careerStats, seasonSummaries, headToHead, franchiseScorers, allGames,
+  type SeasonInput,
+} from '@/lib/history';
 
 const fx = (n: string) => JSON.parse(readFileSync(`tests/fixtures/${n}.json`, 'utf8'));
 const leagues = fx('leagues'); // newest first: 2026..2022
@@ -77,6 +80,32 @@ describe('careerStats', () => {
     expect(departed.name).toBe('Departed');
     expect(departed.wins + departed.losses + departed.ties).toBeGreaterThan(0);
     expect(departed.seasons).toBe(1);
+  });
+});
+
+describe('franchiseScorers', () => {
+  it('starter points reconcile with counted team points for 2025', () => {
+    const season = [seasonInput('2025', 18)];
+    const games = allGames(season);
+    for (const r of fx('rosters_2025')) {
+      const scorerTotal = franchiseScorers(season, r.owner_id)
+        .reduce((n, p) => n + p.points, 0);
+      const teamTotal = games
+        .filter((g) => g.userId === r.owner_id)
+        .reduce((n, g) => n + g.points, 0);
+      expect(Math.abs(scorerTotal - teamTotal), `owner ${r.owner_id}`).toBeLessThan(0.5);
+    }
+  });
+
+  it('sorts descending and tracks multi-season spans', () => {
+    for (const r of fx('rosters_2025')) {
+      const scorers = franchiseScorers(completed, r.owner_id);
+      expect(scorers.length).toBeGreaterThan(10);
+      for (let i = 1; i < scorers.length; i++) {
+        expect(scorers[i - 1].points).toBeGreaterThanOrEqual(scorers[i].points);
+      }
+      expect(scorers[0].firstSeason <= scorers[0].lastSeason).toBe(true);
+    }
   });
 });
 

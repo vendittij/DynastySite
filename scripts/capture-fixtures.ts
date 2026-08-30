@@ -37,7 +37,15 @@ async function main() {
     const matchups: Record<number, unknown> = {};
     for (let w = 1; w <= 17; w++) {
       const m = await get<any[]>(`${V1}/league/${lg.league_id}/matchups/${w}`);
-      matchups[w] = m.map(({ roster_id, matchup_id, points }) => ({ roster_id, matchup_id, points }));
+      // Mirror lib/data's MatchupCell trim, including sp (starter points).
+      matchups[w] = m.map((c) => {
+        const sp: Record<string, number> = {};
+        (c.starters ?? []).forEach((id: string, i: number) => {
+          if (id === '0') return;
+          sp[id] = c.starters_points?.[i] ?? c.players_points?.[id] ?? 0;
+        });
+        return { roster_id: c.roster_id, matchup_id: c.matchup_id, points: c.points, sp };
+      });
     }
     save(`matchups_${s}`, matchups);
 
