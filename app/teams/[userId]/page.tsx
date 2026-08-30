@@ -44,10 +44,10 @@ interface TeamSeason {
   inProgress: boolean;
 }
 
-/** Placement banners hang for finishes 1..10; the bottom two stay off the
-    wall (that shame lives on the shelf stamp). Division titles always hang,
-    as their own banner, even in a year that also hangs a placement. */
-const BANNER_FINISH_CAP = 10;
+/** Placement banners hang for the podium only; everything below stays off
+    the wall (the Sacko's shame lives on the shelf stamp). Division titles
+    always hang, as their own banner, even in a year that also medaled. */
+const BANNER_FINISH_CAP = 3;
 
 function Banner({ s, kind }: { s: TeamSeason; kind: 'placement' | 'division' }) {
   const division = kind === 'division';
