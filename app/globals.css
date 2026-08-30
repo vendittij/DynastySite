@@ -256,6 +256,79 @@ a { transition: color 0.15s ease; }
   .disclosure summary::after { transition: transform 0.15s ease, color 0.15s ease; }
 }
 
+/* Hardware chips: engraved year plates on the team trophy shelf. Gradient
+   pairs mirror the medals — brass champion, silver runner-up, bronze third. */
+.hw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 3px;
+  padding: 0.25rem 0.5rem;
+  font-family: var(--font-display);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--color-turf-900);
+  white-space: nowrap;
+}
+.hw-brass { background: linear-gradient(160deg, var(--color-brass-hi), var(--color-brass-lo)); }
+.hw-silver { background: linear-gradient(160deg, #d9d9d0, #8f9389); }
+.hw-bronze { background: linear-gradient(160deg, #d29a6b, #8a5a34); }
+
+/* Season banners hanging in the rafters: a 1px edge layer under a clipped
+   face — clip-path swallows real borders, so the edge is its own layer. */
+.banner {
+  --banner-edge: var(--color-turf-600);
+  --banner-fill: var(--color-turf-800);
+  --banner-ink: var(--color-cream-100);
+  --banner-sub: var(--color-sage-400);
+  width: 5.5rem;
+  padding: 1px;
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%);
+  background: var(--banner-edge);
+}
+.banner-face {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.125rem;
+  height: 7rem;
+  padding: 0.5rem 0.25rem 0;
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%);
+  background: var(--banner-fill);
+  color: var(--banner-ink);
+}
+.banner-sub { color: var(--banner-sub); }
+.banner-brass {
+  --banner-edge: var(--color-brass-hi);
+  --banner-fill: linear-gradient(160deg, var(--color-brass-hi), var(--color-brass-lo));
+  --banner-ink: var(--color-turf-900);
+  --banner-sub: rgba(13, 22, 17, 0.8);
+}
+.banner-silver {
+  --banner-edge: #d9d9d0;
+  --banner-fill: linear-gradient(160deg, #d9d9d0, #8f9389);
+  --banner-ink: var(--color-turf-900);
+  --banner-sub: rgba(13, 22, 17, 0.8);
+}
+.banner-shame {
+  --banner-edge: #3a4636;
+  --banner-fill: #131a15;
+  --banner-ink: #8f8471;
+  --banner-sub: #8f8471;
+}
+.banner-playoff {
+  --banner-edge: var(--color-brass-lo);
+  --banner-fill: var(--color-turf-750);
+}
+
+/* Lore-card tints: the H2H heat semantics (gold = you own them, clay = they
+   own you) laid over the standard card fill. */
+.card-tint-gold { background: linear-gradient(0deg, rgba(233, 189, 94, 0.08), rgba(233, 189, 94, 0.08)), var(--color-turf-800); }
+.card-tint-clay { background: linear-gradient(0deg, rgba(178, 84, 58, 0.10), rgba(178, 84, 58, 0.10)), var(--color-turf-800); }
+
 /* Small pill badge, e.g. "Preseason" next to a section-title. */
 .badge {
   display: inline-block;

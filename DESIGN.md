@@ -196,6 +196,12 @@ Soft-cornered rectangles at hardware scale: cards 6px, plaque-ish elements (cres
 - **Badge `.badge`:** pill outline chip in label voice (e.g. "Preseason").
 - **Icons:** inline SVG, `currentColor`, 1em (`TrophyIcon`, `ToiletIcon`) — no emoji for core iconography.
 
+### Trophy case (team pages)
+- **Hardware chips `.hw-chip` + `.hw-brass/.hw-silver/.hw-bronze`:** engraved year plates on the team shelf ("2024 CHAMPION"), 3px radius, display font, uppercase, dark text on the medal gradients. Sacko years reuse `.stamp`. An empty shelf says so in the label voice ("The shelf awaits · best finish #4") — never blank.
+- **Season banners `.banner` + `.banner-face`:** one pennant per season (notched via clip-path; the 1px edge is its own layer since clip-path swallows borders). Materials by finish: `.banner-brass` champion, `.banner-silver` runner-up, `.banner-shame` Sacko (shame palette), `.banner-playoff` (brass-lo edge on turf-750) for a winners-bracket year, plain turf otherwise. Banners wrap; they never scroll.
+- **Lore tints `.card-tint-gold/.card-tint-clay`:** the H2H heat semantics laid over a standard card — gold for the "Favorite victim" card, clay for the "Nemesis" card. Same rule as heat cells: the tint carries the meaning, text color never changes.
+- **Featured header:** a champion's team page wears `.card-featured` on its header plaque (still the one-per-page maximum); everyone else gets a standard card. Shame stays on the year's hardware, never on the team's identity.
+
 ### Sparkline (signature)
 110×26 inline SVG in table rows: a 5-game rolling average drawn as a Catmull-Rom spline — 2px Trophy Gold line, 10%-alpha gold area fill, endpoint dot ringed in the card color. No axes, no grids, no labels; the numbers live in neighboring columns. `role="img"` with an honest label naming the smoothing.
 

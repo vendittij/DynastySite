@@ -1,11 +1,13 @@
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getRosters, getUsers, getTradedPicks } from '@/lib/sleeper/client';
+import { getRosters, getUsers, getTradedPicks, getLosersBracket, REVAL } from '@/lib/sleeper/client';
 import { getAllSeasonInputs, getTrades, getCurrentLeague } from '@/lib/data';
-import { careerStats } from '@/lib/history';
+import { careerStats, seasonSummaries, headToHead, type CareerStats } from '@/lib/history';
+import { playoffFinishes, bracketRosterIds } from '@/lib/bracket';
 import { filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
-import { TrophyIcon } from '@/app/icons';
+import { TrophyIcon, ToiletIcon } from '@/app/icons';
 
 export const revalidate = 300;
 
@@ -13,6 +15,110 @@ export async function generateStaticParams() {
   const league = await getCurrentLeague();
   const users = await getUsers(league.league_id);
   return users.map((u) => ({ userId: u.user_id }));
+}
+
+export async function generateMetadata(
+  { params }: { params: Promise<{ userId: string }> },
+): Promise<Metadata> {
+  const { userId } = await params;
+  const league = await getCurrentLeague();
+  const [users, rosters] = await Promise.all([
+    getUsers(league.league_id),
+    getRosters(league.league_id),
+  ]);
+  const user = users.find((u) => u.user_id === userId);
+  const roster = rosters.find((r) => r.owner_id === userId);
+  return { title: user ? teamName(user, roster?.roster_id ?? 0) : 'Teams' };
+}
+
+/** One season on the team's banner rafter. */
+interface TeamSeason {
+  season: string;
+  wins: number;
+  losses: number;
+  ties: number;
+  finish: number | null;
+  champion: boolean;
+  runnerUp: boolean;
+  third: boolean;
+  sacko: boolean;
+  playoffs: boolean;
+  inProgress: boolean;
+}
+
+function Banner({ s }: { s: TeamSeason }) {
+  const material = s.champion ? 'banner-brass'
+    : s.runnerUp ? 'banner-silver'
+    : s.sacko ? 'banner-shame'
+    : s.playoffs ? 'banner-playoff'
+    : '';
+  const label = s.champion ? 'Champion'
+    : s.runnerUp ? 'Runner-up'
+    : s.sacko ? 'Sacko'
+    : s.inProgress ? 'In progress'
+    : s.finish ? `#${s.finish}` : '—';
+  return (
+    <div className={`banner ${material}`}>
+      <div className="banner-face">
+        <div className="font-display text-sm font-bold">{s.season}</div>
+        <div className="banner-sub font-display text-[0.6rem] font-semibold uppercase tracking-[0.12em]">
+          {s.champion && <TrophyIcon className="mx-auto mb-0.5 text-base" />}
+          {s.sacko && <ToiletIcon className="mx-auto mb-0.5 text-base" />}
+          {label}
+        </div>
+        <div className="mt-auto pb-4 text-xs tabular-nums">
+          {s.wins}-{s.losses}{s.ties ? `-${s.ties}` : ''}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Shelf({ seasons, bestFinish }: { seasons: TeamSeason[]; bestFinish: number | null }) {
+  const items: React.ReactNode[] = [];
+  for (const s of seasons) {
+    if (s.champion) {
+      items.push(
+        <span key={`c${s.season}`} className="hw-chip hw-brass"><TrophyIcon /> {s.season} Champion</span>,
+      );
+    }
+    if (s.runnerUp) items.push(<span key={`r${s.season}`} className="hw-chip hw-silver">{s.season} Runner-up</span>);
+    if (s.third) items.push(<span key={`t${s.season}`} className="hw-chip hw-bronze">{s.season} Third place</span>);
+    if (s.sacko) {
+      items.push(
+        <span key={`s${s.season}`} className="stamp inline-flex items-center gap-1.5"><ToiletIcon /> {s.season} Sacko</span>,
+      );
+    }
+  }
+  if (items.length === 0) {
+    return (
+      <p className="text-xs uppercase tracking-[0.1em] text-sage-400">
+        The shelf awaits{bestFinish ? ` · best finish #${bestFinish}` : ''}
+      </p>
+    );
+  }
+  return <div className="flex flex-wrap items-center gap-2">{items}</div>;
+}
+
+function StatStrip({ c }: { c: CareerStats }) {
+  const cells: [string, string, string?][] = [
+    ['All-time', `${c.wins}-${c.losses}${c.ties ? `-${c.ties}` : ''}`],
+    ['Win %', `${c.winPct}`],
+    ['Points for', c.pf.toLocaleString('en-US', { maximumFractionDigits: 0 })],
+    ['Playoffs', c.playoffApps ? `${c.playoffApps}× · ${c.playoffWins}-${c.playoffLosses}` : '—'],
+    ['High week', c.highWeek.points.toFixed(1), `${c.highWeek.season} wk ${c.highWeek.week}`],
+  ];
+  return (
+    <div className="card card-tight grid grid-cols-3 gap-y-3 sm:grid-cols-5">
+      {cells.map(([label, value, sub], i) => (
+        <div key={label} className={`px-3 ${i > 0 ? 'sm:border-l sm:border-turf-700' : ''}`}>
+          <div className="text-[0.65rem] uppercase tracking-[0.1em] text-sage-400">{label}</div>
+          <div className="font-display text-lg font-bold tabular-nums">{value}</div>
+          {sub && <div className="text-[0.65rem] text-sage-400">{sub}</div>}
+        </div>
+      ))}
+    </div>
+  );
 }
 
 export default async function TeamPage({ params }: { params: Promise<{ userId: string }> }) {
@@ -34,6 +140,55 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
     await getTrades(chain, state),
     { userId },
   );
+
+  // The trophy case: per-season finishes plus each completed season's Sacko
+  // (worst decided finish in the losers bracket, as on the home-page honors).
+  const sackoSeasons = new Set<string>();
+  await Promise.all(seasons.filter((s) => s.throughWeek >= 18).map(async (s) => {
+    const league = chain.find((l) => l.season === s.season);
+    if (!league) return;
+    const finishes = playoffFinishes(await getLosersBracket(league.league_id, REVAL.frozen));
+    const worst = Object.entries(finishes).sort((a, b) => b[1] - a[1])[0];
+    if (worst && s.rosters.find((r) => r.roster_id === Number(worst[0]))?.owner_id === userId) {
+      sackoSeasons.add(s.season);
+    }
+  }));
+  const teamSeasons: TeamSeason[] = seasonSummaries(seasons)
+    .sort((a, b) => a.season.localeCompare(b.season))
+    .flatMap((sum) => {
+      const row = sum.standings.find((t) => t.userId === userId);
+      if (!row) return [];
+      const input = seasons.find((s) => s.season === sum.season)!;
+      const finish = sum.finishes[row.rosterId] ?? null;
+      const playoffsStarted = input.throughWeek >= input.playoffWeekStart;
+      return [{
+        season: sum.season,
+        wins: row.wins, losses: row.losses, ties: row.ties,
+        finish,
+        champion: finish === 1,
+        runnerUp: finish === 2,
+        third: finish === 3,
+        sacko: sackoSeasons.has(sum.season),
+        playoffs: playoffsStarted && bracketRosterIds(input.bracket).has(row.rosterId),
+        inProgress: input.throughWeek < 18,
+      }];
+    });
+
+  // Rivalry lore: owners faced at least 3 times, at the extremes of win rate.
+  const ownerNames = new Map(standings.map((t) => [t.userId, t.ownerName || t.name]));
+  const rivals = Object.entries(headToHead(seasons)[userId] ?? {})
+    .flatMap(([oid, r]) => {
+      const name = ownerNames.get(oid);
+      const games = r.w + r.l + r.t;
+      return name && games >= 3 ? [{ name, oid, ...r, pct: r.w / games }] : [];
+    })
+    .sort((a, b) => a.pct - b.pct || b.l - a.l);
+  const nemesis = rivals[0] && rivals[0].pct < 0.5 ? rivals[0] : null;
+  const victim = rivals.at(-1) && rivals.at(-1)!.pct > 0.5 ? rivals.at(-1)! : null;
+
+  const played = me.wins + me.losses + me.ties > 0;
+  const est = teamSeasons[0]?.season ?? current.season;
+  const name = teamName(user, roster.roster_id);
 
   // Picks owned across future seasons: own picks unless traded away, plus acquired
   const nextSeasons = [1, 2, 3].map((i) => String(parseInt(current.season, 10) + i));
@@ -75,20 +230,49 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-bold">
-          {teamName(user, roster.roster_id)}
-        </h1>
-        {user.display_name !== teamName(user, roster.roster_id) && (
-          <p className="text-xs text-sage-400">{user.display_name}</p>
-        )}
-        <p className="text-sm text-sage-400">
-          {me.wins}-{me.losses}{me.ties ? `-${me.ties}` : ''} this season · All-time{' '}
-          {career.wins}-{career.losses}{career.ties ? `-${career.ties}` : ''} ({career.winPct}%) ·{' '}
-          {career.championships} <TrophyIcon className="inline-block align-[-0.125em] text-gold-400" /> · Playoffs {career.playoffApps}x · High week{' '}
-          {career.highWeek.points.toFixed(1)} ({career.highWeek.season} wk {career.highWeek.week})
-        </p>
+      <header className={`space-y-4 ${career.championships > 0 ? 'card-featured' : 'card'}`}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 className="font-display text-3xl font-bold">{name}</h1>
+            <p className="text-sm text-sage-400">
+              {user.display_name !== name ? `${user.display_name} · ` : ''}
+              EST. {est} · {career.seasons} season{career.seasons === 1 ? '' : 's'}
+              {played ? ` · ${me.wins}-${me.losses}${me.ties ? `-${me.ties}` : ''} this season` : ''}
+            </p>
+          </div>
+          <Shelf seasons={teamSeasons} bestFinish={career.bestFinish} />
+        </div>
+        <StatStrip c={career} />
       </header>
+
+      {teamSeasons.length > 0 && (
+        <div className="flex flex-wrap gap-3">
+          {teamSeasons.map((s) => <Banner key={s.season} s={s} />)}
+        </div>
+      )}
+
+      {(nemesis || victim) && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          {nemesis && (
+            <div className="card card-tint-clay">
+              <h2 className="section-title">Nemesis</h2>
+              <div className="font-bold">{nemesis.name}</div>
+              <p className="text-sm text-sage-400">
+                {nemesis.w}-{nemesis.l}{nemesis.t ? `-${nemesis.t}` : ''} all-time — they own you
+              </p>
+            </div>
+          )}
+          {victim && (
+            <div className="card card-tint-gold">
+              <h2 className="section-title">Favorite victim</h2>
+              <div className="font-bold">{victim.name}</div>
+              <p className="text-sm text-sage-400">
+                {victim.w}-{victim.l}{victim.t ? `-${victim.t}` : ''} all-time — you own them
+              </p>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="lg:col-span-2">
