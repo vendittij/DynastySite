@@ -227,9 +227,10 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
     if (n !== name && n !== user.display_name && !formerNames.includes(n)) formerNames.push(n);
   }
 
-  // Picks owned across future seasons: own picks unless traded away, plus acquired
+  // Picks owned across future seasons: own picks unless traded away, plus acquired.
+  // Pick ownership is an owner-identity context, so via/to name the username.
   const nextSeasons = [1, 2, 3].map((i) => String(parseInt(current.season, 10) + i));
-  const nameByRoster = new Map(standings.map((t) => [t.rosterId, t.name]));
+  const nameByRoster = new Map(standings.map((t) => [t.rosterId, t.ownerName || t.name]));
   const picksOwned: { season: string; round: number; via: string | null }[] = [];
   const picksOwed: { season: string; round: number; to: string | null }[] = [];
   for (const season of nextSeasons) {
@@ -299,7 +300,9 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
       )}
 
       {(nemesis || victim || partner) && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        // Three columns only when all three cards exist — a two-card row
+        // otherwise fills the width instead of leaving a hole.
+        <div className={`grid gap-4 sm:grid-cols-2 ${[nemesis, victim, partner].filter(Boolean).length === 3 ? 'lg:grid-cols-3' : ''}`}>
           {nemesis && (
             <div className="card card-tint-clay">
               <h2 className="section-title">Nemesis</h2>
@@ -388,7 +391,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
           </div>
           <div>
             <h2 className="section-title">Trade history ({trades.length})</h2>
-            <div className="max-h-96 space-y-2 overflow-y-auto">
+            <div className="space-y-2">
               {trades.map((t) => (
                 <div key={t.id} className="card text-xs">
                   <div className="text-sage-400">
