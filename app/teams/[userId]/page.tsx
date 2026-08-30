@@ -55,7 +55,6 @@ function Banner({ s }: { s: TeamSeason }) {
   const label = s.champion ? 'Champion'
     : s.runnerUp ? 'Runner-up'
     : s.sacko ? 'Sacko'
-    : s.inProgress ? 'In progress'
     : s.finish ? `#${s.finish}` : '—';
   return (
     <div className={`banner ${material}`}>
@@ -186,6 +185,18 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   const nemesis = rivals[0] && rivals[0].pct < 0.5 ? rivals[0] : null;
   const victim = rivals.at(-1) && rivals.at(-1)!.pct > 0.5 ? rivals.at(-1)! : null;
 
+  // Business partner: the owner on the other side of the most trades.
+  const partnerCounts = new Map<string, { name: string; count: number }>();
+  for (const t of trades) {
+    for (const s of t.sides) {
+      if (s.userId === userId) continue;
+      const e = partnerCounts.get(s.userId) ?? { name: s.name, count: 0 };
+      e.count++;
+      partnerCounts.set(s.userId, e);
+    }
+  }
+  const partner = [...partnerCounts.values()].sort((a, b) => b.count - a.count)[0] ?? null;
+
   const played = me.wins + me.losses + me.ties > 0;
   const est = teamSeasons[0]?.season ?? current.season;
   const name = teamName(user, roster.roster_id);
@@ -245,14 +256,14 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
         <StatStrip c={career} />
       </header>
 
-      {teamSeasons.length > 0 && (
+      {teamSeasons.some((s) => !s.inProgress) && (
         <div className="flex flex-wrap gap-3">
-          {teamSeasons.map((s) => <Banner key={s.season} s={s} />)}
+          {teamSeasons.filter((s) => !s.inProgress).map((s) => <Banner key={s.season} s={s} />)}
         </div>
       )}
 
-      {(nemesis || victim) && (
-        <div className="grid gap-4 sm:grid-cols-2">
+      {(nemesis || victim || partner) && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {nemesis && (
             <div className="card card-tint-clay">
               <h2 className="section-title">Nemesis</h2>
@@ -268,6 +279,15 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
               <div className="font-bold">{victim.name}</div>
               <p className="text-sm text-sage-400">
                 {victim.w}-{victim.l}{victim.t ? `-${victim.t}` : ''} all-time — you own them
+              </p>
+            </div>
+          )}
+          {partner && (
+            <div className="card">
+              <h2 className="section-title">Business partner</h2>
+              <div className="font-bold">{partner.name}</div>
+              <p className="text-sm text-sage-400">
+                {partner.count} trade{partner.count === 1 ? '' : 's'} together
               </p>
             </div>
           )}
