@@ -51,6 +51,9 @@ describe('careerStats', () => {
     for (const s of stats) {
       expect(s.wins + s.losses + s.ties).toBe(0);
       expect(s.seasons).toBe(1);
+      // Sleeper pre-seeds the 2026 winners bracket with roster ids before any
+      // game is played — that must not count as a playoff appearance.
+      expect(s.playoffApps).toBe(0);
     }
   });
 

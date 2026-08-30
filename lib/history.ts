@@ -157,11 +157,14 @@ export function careerStats(seasons: SeasonInput[]): CareerStats[] {
       if (c) c.seasons++;
     }
     const finishes = playoffFinishes(s.bracket);
-    const inBracket = bracketRosterIds(s.bracket);
     const userByRoster = new Map(s.rosters.map((r) => [r.roster_id, r.owner_id]));
-    for (const rid of inBracket) {
-      const c = byUser.get(userByRoster.get(rid) ?? '');
-      if (c) c.playoffApps++;
+    // Sleeper pre-seeds the winners bracket with roster ids before the playoffs
+    // start (even preseason), so only count appearances once playoff weeks exist.
+    if (s.throughWeek >= s.playoffWeekStart) {
+      for (const rid of bracketRosterIds(s.bracket)) {
+        const c = byUser.get(userByRoster.get(rid) ?? '');
+        if (c) c.playoffApps++;
+      }
     }
     for (const [ridStr, place] of Object.entries(finishes)) {
       const c = byUser.get(userByRoster.get(Number(ridStr)) ?? '');
