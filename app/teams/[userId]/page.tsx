@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getRosters, getUsers, getTradedPicks, getLosersBracket, REVAL } from '@/lib/sleeper/client';
-import { getAllSeasonInputs, getTrades, getCurrentLeague } from '@/lib/data';
+import Link from 'next/link';
+import { getAllSeasonInputs, getTrades, getCurrentLeague, getDraftHistory } from '@/lib/data';
 import { careerStats, seasonSummaries, headToHead, franchiseScorers, type CareerStats } from '@/lib/history';
 import { playoffFinishes, bracketRosterIds } from '@/lib/bracket';
 import { filterTrades, sideSummary } from '@/lib/trades';
@@ -138,10 +139,16 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   const standings = buildStandings(rosters, users);
   const me = standings.find((t) => t.userId === userId)!;
   const career = careerStats(seasons).find((c) => c.userId === userId)!;
-  const trades = filterTrades(
-    await getTrades(chain, state),
-    { userId },
-  );
+  const [allTrades, draftHistory] = await Promise.all([
+    getTrades(chain, state),
+    getDraftHistory(chain, state),
+  ]);
+  const trades = filterTrades(allTrades, { userId });
+
+  // Draft résumé: this franchise's selections, newest first. The card shows
+  // the five most recent first-rounders; the drill-down page has everything.
+  const myPicks = draftHistory.filter((p) => p.userId === userId);
+  const firstRounders = myPicks.filter((p) => p.round === 1).slice(0, 5);
 
   // The trophy case: overall placements and each completed season's Sacko.
   // The losers bracket mirrors the winners bracket, so its place k is overall
@@ -422,6 +429,45 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
               <p className="mt-2 text-[0.65rem] uppercase tracking-[0.1em] text-sage-400">
                 Points scored in this owner&apos;s starting lineup
               </p>
+            </div>
+          )}
+          {myPicks.length > 0 && (
+            <div className="card">
+              <div className="flex items-baseline justify-between">
+                <h2 className="section-title">First-round picks</h2>
+                <Link href={`/teams/${userId}/draft`} className="more-link">
+                  All draft picks
+                </Link>
+              </div>
+              {firstRounders.length === 0 ? (
+                <p className="text-sm text-sage-400">None yet — every first traded away.</p>
+              ) : (
+                <table className="stat-table">
+                  <tbody>
+                    {firstRounders.map((r) => {
+                      const p = playerInfo(r.playerId);
+                      // Prefer the current username — records carry the name from that season.
+                      const via = r.viaUserId
+                        ? ownerNames.get(r.viaUserId) ?? r.viaUsername
+                        : null;
+                      return (
+                        <tr key={`${r.season}-${r.overall}`}>
+                          <td className="w-14">
+                            <span className="bib">1.{String(r.pickInRound).padStart(2, '0')}</span>
+                          </td>
+                          <td>
+                            <span className="font-medium">{p.n}</span>
+                            <span className="text-sage-400"> · {p.p}</span>
+                            <div className="text-[0.65rem] text-sage-400">
+                              {r.season}{via ? ` · via ${via}` : ''}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
             </div>
           )}
           <div className="card">

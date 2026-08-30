@@ -11,6 +11,7 @@ import { playoffFinishes } from '@/lib/bracket';
 import { scoreStats } from '@/lib/scoring';
 import { teamOptimal, pairings, projectSeason, type SeasonLine } from '@/lib/projections';
 import { draftOrder, targetDraftSeason, type DraftOrderTeam } from '@/lib/draft-order';
+import { draftRecords, type DraftedPickRecord } from '@/lib/draft-history';
 
 export const ANCHOR_LEAGUE_ID = '1334414791476801536';
 const REGULAR_SEASON_WEEKS = 14;
@@ -193,6 +194,44 @@ async function fetchDraftSelections(
     }));
   }));
   return selections;
+}
+
+/**
+ * Every selection from every completed draft in the chain, newest season first
+ * (overall pick order within a season). Attribution is the drafting franchise —
+ * see draftRecords for the roster_id/slot_to_roster_id semantics.
+ */
+export async function getDraftHistory(
+  chain: SleeperLeague[],
+  state: NflState,
+): Promise<DraftedPickRecord[]> {
+  return cachedCall(
+    async () => {
+      const perLeague = await Promise.all(chain.map(async (lg) => {
+        const reval = lg.season < state.league_season ? REVAL.frozen : REVAL.live;
+        const [drafts, rosters, users] = await Promise.all([
+          getDrafts(lg.league_id, reval),
+          getRosters(lg.league_id, reval),
+          getUsers(lg.league_id, reval),
+        ]);
+        const perDraft = await Promise.all(
+          drafts.filter((d) => d.status === 'complete').map(async (listed) => {
+            // The drafts LIST omits slot_to_roster_id — only the detail carries it.
+            const [d, picks] = await Promise.all([
+              getDraft(listed.draft_id, reval),
+              getDraftPicks(listed.draft_id, reval),
+            ]);
+            return draftRecords(d, picks, rosters, users);
+          }),
+        );
+        return perDraft.flat();
+      }));
+      return perLeague.flat()
+        .sort((a, b) => b.season.localeCompare(a.season) || a.overall - b.overall);
+    },
+    ['draft-history', ...chain.map((l) => l.league_id)],
+    REVAL.live,
+  );
 }
 
 async function fetchSeasonTrades(chain: SleeperLeague[], state: NflState): Promise<SeasonTrades[]> {
