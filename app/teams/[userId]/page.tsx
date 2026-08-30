@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getRosters, getUsers, getTradedPicks, getLosersBracket, REVAL } from '@/lib/sleeper/client';
 import { getAllSeasonInputs, getTrades, getCurrentLeague } from '@/lib/data';
 import { careerStats, seasonSummaries, headToHead, type CareerStats } from '@/lib/history';
-import { playoffFinishes, bracketRosterIds } from '@/lib/bracket';
+import { playoffFinishes } from '@/lib/bracket';
 import { filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
@@ -42,27 +42,30 @@ interface TeamSeason {
   runnerUp: boolean;
   third: boolean;
   sacko: boolean;
-  playoffs: boolean;
+  divisionWinner: boolean;
   inProgress: boolean;
+}
+
+/** A banner hangs only for an honor: a top-3 finish or a division title. */
+function earnedBanner(s: TeamSeason): boolean {
+  return !s.inProgress && (s.champion || s.runnerUp || s.third || s.divisionWinner);
 }
 
 function Banner({ s }: { s: TeamSeason }) {
   const material = s.champion ? 'banner-brass'
     : s.runnerUp ? 'banner-silver'
-    : s.sacko ? 'banner-shame'
-    : s.playoffs ? 'banner-playoff'
-    : '';
+    : s.third ? 'banner-bronze'
+    : 'banner-playoff';
   const label = s.champion ? 'Champion'
     : s.runnerUp ? 'Runner-up'
-    : s.sacko ? 'Sacko'
-    : s.finish ? `#${s.finish}` : '—';
+    : s.third ? 'Third place'
+    : 'Division winner';
   return (
     <div className={`banner ${material}`}>
       <div className="banner-face">
         <div className="font-display text-sm font-bold">{s.season}</div>
         <div className="banner-sub font-display text-[0.6rem] font-semibold uppercase tracking-[0.12em]">
           {s.champion && <TrophyIcon className="mx-auto mb-0.5 text-base" />}
-          {s.sacko && <ToiletIcon className="mx-auto mb-0.5 text-base" />}
           {label}
         </div>
         <div className="mt-auto pb-4 text-xs tabular-nums">
@@ -159,7 +162,12 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
       if (!row) return [];
       const input = seasons.find((s) => s.season === sum.season)!;
       const finish = sum.finishes[row.rosterId] ?? null;
-      const playoffsStarted = input.throughWeek >= input.playoffWeekStart;
+      // Division winner: best record per division (wins then PF) — the same
+      // rule playoffSeeds uses, on standings that arrive already sorted so.
+      const divisionLeaders = new Map<number, number>();
+      for (const t of sum.standings) {
+        if (!divisionLeaders.has(t.division)) divisionLeaders.set(t.division, t.rosterId);
+      }
       return [{
         season: sum.season,
         wins: row.wins, losses: row.losses, ties: row.ties,
@@ -168,7 +176,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
         runnerUp: finish === 2,
         third: finish === 3,
         sacko: sackoSeasons.has(sum.season),
-        playoffs: playoffsStarted && bracketRosterIds(input.bracket).has(row.rosterId),
+        divisionWinner: divisionLeaders.get(row.division) === row.rosterId,
         inProgress: input.throughWeek < 18,
       }];
     });
@@ -256,9 +264,9 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
         <StatStrip c={career} />
       </header>
 
-      {teamSeasons.some((s) => !s.inProgress) && (
+      {teamSeasons.some(earnedBanner) && (
         <div className="flex flex-wrap gap-3">
-          {teamSeasons.filter((s) => !s.inProgress).map((s) => <Banner key={s.season} s={s} />)}
+          {teamSeasons.filter(earnedBanner).map((s) => <Banner key={s.season} s={s} />)}
         </div>
       )}
 

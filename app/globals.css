@@ -313,11 +313,11 @@ a { transition: color 0.15s ease; }
   --banner-ink: var(--color-turf-900);
   --banner-sub: rgba(13, 22, 17, 0.8);
 }
-.banner-shame {
-  --banner-edge: #3a4636;
-  --banner-fill: #131a15;
-  --banner-ink: #8f8471;
-  --banner-sub: #8f8471;
+.banner-bronze {
+  --banner-edge: #d29a6b;
+  --banner-fill: linear-gradient(160deg, #d29a6b, #8a5a34);
+  --banner-ink: var(--color-turf-900);
+  --banner-sub: rgba(13, 22, 17, 0.8);
 }
 .banner-playoff {
   --banner-edge: var(--color-brass-lo);
