@@ -198,7 +198,8 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   for (const t of trades) {
     for (const s of t.sides) {
       if (s.userId === userId) continue;
-      const e = partnerCounts.get(s.userId) ?? { name: s.name, count: 0 };
+      // Prefer the current username — trade sides carry the name from that season.
+      const e = partnerCounts.get(s.userId) ?? { name: ownerNames.get(s.userId) ?? s.name, count: 0 };
       e.count++;
       partnerCounts.set(s.userId, e);
     }
