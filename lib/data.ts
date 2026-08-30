@@ -1,11 +1,11 @@
 import { unstable_cache } from 'next/cache';
 import {
   getLeague, getRosters, getUsers, getMatchups, getWinnersBracket, getTransactions,
-  getTradedPicks, getDrafts, getNflState, getUserLeagues, getProjections, REVAL,
+  getTradedPicks, getDrafts, getDraft, getDraftPicks, getNflState, getUserLeagues, getProjections, REVAL,
 } from '@/lib/sleeper/client';
 import type { NflState, SleeperLeague, SleeperRoster, TradedPick } from '@/lib/sleeper/types';
 import type { SeasonInput } from '@/lib/history';
-import { normalizeTrades, type NormalizedTrade, type SeasonTrades } from '@/lib/trades';
+import { normalizeTrades, pickKey, type NormalizedTrade, type SeasonTrades } from '@/lib/trades';
 import { buildStandings, playoffSeeds, type TeamStanding } from '@/lib/standings';
 import { playoffFinishes } from '@/lib/bracket';
 import { scoreStats } from '@/lib/scoring';
@@ -26,7 +26,7 @@ const REGULAR_SEASON_WEEKS = 14;
 // Bump when the SHAPE of any cached derived value changes — Vercel's data cache
 // survives deployments, so unversioned keys would serve stale-shaped objects
 // for up to one revalidate window after a deploy.
-const CACHE_VERSION = 'v5'; // v5: MatchupCell gained `sp` (starter points)
+const CACHE_VERSION = 'v6'; // v6: TradePick gained `selectedId` (drafted player)
 
 /** Starter points that week, keyed by player id. Empty slots are the literal
     id "0"; starters_points aligns by index (fall back to players_points). */
@@ -154,10 +154,45 @@ export async function getAllSeasonInputs(): Promise<{
 /** All completed trades for the given leagues, normalized, newest first, cached small. */
 export async function getTrades(chain: SleeperLeague[], state: NflState): Promise<NormalizedTrade[]> {
   return cachedCall(
-    async () => normalizeTrades(await fetchSeasonTrades(chain, state)),
+    async () => {
+      const [seasons, selections] = await Promise.all([
+        fetchSeasonTrades(chain, state),
+        fetchDraftSelections(chain, state),
+      ]);
+      return normalizeTrades(seasons, selections);
+    },
     ['normalized-trades', ...chain.map((l) => l.league_id)],
     REVAL.live,
   );
+}
+
+/**
+ * pickKey -> player_id for every completed draft in the chain. A selection's
+ * original owner is slot_to_roster_id[draft_slot] — the pick's roster_id
+ * follows the trade to the drafting team, not the slot.
+ */
+async function fetchDraftSelections(
+  chain: SleeperLeague[],
+  state: NflState,
+): Promise<Map<string, string>> {
+  const selections = new Map<string, string>();
+  await Promise.all(chain.map(async (lg) => {
+    const reval = lg.season < state.league_season ? REVAL.frozen : REVAL.live;
+    const drafts = await getDrafts(lg.league_id, reval);
+    await Promise.all(drafts.filter((d) => d.status === 'complete').map(async (listed) => {
+      // The drafts LIST omits slot_to_roster_id — only the detail carries it.
+      const [d, picks] = await Promise.all([
+        getDraft(listed.draft_id, reval),
+        getDraftPicks(listed.draft_id, reval),
+      ]);
+      for (const p of picks) {
+        if (!p.player_id) continue;
+        const original = d.slot_to_roster_id?.[String(p.draft_slot)] ?? p.roster_id;
+        selections.set(pickKey(d.season, p.round, original), p.player_id);
+      }
+    }));
+  }));
+  return selections;
 }
 
 async function fetchSeasonTrades(chain: SleeperLeague[], state: NflState): Promise<SeasonTrades[]> {

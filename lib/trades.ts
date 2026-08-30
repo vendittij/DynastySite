@@ -7,6 +7,13 @@ export interface TradePick {
   round: number;
   originalRosterId: number;
   originalName: string;
+  /** Player taken with this pick, once that draft has completed. */
+  selectedId?: string;
+}
+
+/** Key for looking up what a pick became: season:round:original roster. */
+export function pickKey(season: string, round: number, originalRosterId: number): string {
+  return `${season}:${round}:${originalRosterId}`;
 }
 
 export interface TradeSide {
@@ -46,7 +53,11 @@ export interface SeasonTrades {
   users: SleeperUser[];
 }
 
-export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
+export function normalizeTrades(
+  seasons: SeasonTrades[],
+  /** pickKey -> player_id drafted with that pick (completed drafts only). */
+  selections?: Map<string, string>,
+): NormalizedTrade[] {
   const out: NormalizedTrade[] = [];
   for (const s of seasons) {
     const userByRoster = new Map(s.rosters.map((r) => [r.roster_id, r.owner_id]));
@@ -84,6 +95,7 @@ export function normalizeTrades(seasons: SeasonTrades[]): NormalizedTrade[] {
           round: pick.round,
           originalRosterId: pick.roster_id,
           originalName: ownerByRoster.get(pick.roster_id) ?? `Roster ${pick.roster_id}`,
+          selectedId: selections?.get(pickKey(pick.season, pick.round, pick.roster_id)),
         });
       }
       for (const wb of tx.waiver_budget ?? []) {
@@ -123,11 +135,13 @@ export function filterTrades(
 export function sideSummary(s: TradeSide): string {
   const parts = [
     ...s.players.map((p) => `${p.name} (${p.position})`),
-    ...s.picks.map((p) =>
-      p.originalRosterId === s.rosterId
-        ? `${p.season} R${p.round} (own pick back)`
-        : `${p.season} R${p.round} via ${p.originalName}`,
-    ),
+    ...s.picks.map((p) => {
+      // Once the draft happened, say who the pick became.
+      const became = p.selectedId ? playerInfo(p.selectedId).n : null;
+      return p.originalRosterId === s.rosterId
+        ? `${p.season} R${p.round} (own pick back${became ? `: ${became}` : ''})`
+        : `${p.season} R${p.round} via ${p.originalName}${became ? ` (${became})` : ''}`;
+    }),
     ...(s.faab ? [`$${s.faab} FAAB`] : []),
   ];
   if (parts.length === 0) return s.faabSent ? `nothing (sent $${s.faabSent} FAAB)` : '—';

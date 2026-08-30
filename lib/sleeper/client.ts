@@ -1,6 +1,6 @@
 import type {
   SleeperLeague, SleeperRoster, SleeperUser, SleeperMatchup, BracketGame,
-  SleeperTransaction, TradedPick, SleeperDraft, NflState, ProjectionEntry,
+  SleeperTransaction, TradedPick, SleeperDraft, SleeperDraftPick, NflState, ProjectionEntry,
 } from './types';
 
 const V1 = 'https://api.sleeper.app/v1';
@@ -57,6 +57,13 @@ export const getTradedPicks = (id: string, revalidate: number = REVAL.live) =>
 
 export const getDrafts = (id: string, revalidate: number = REVAL.live) =>
   fetchJson<SleeperDraft[]>(`${V1}/league/${id}/drafts`, revalidate);
+
+/** Draft detail — unlike the league drafts LIST, this includes slot_to_roster_id. */
+export const getDraft = (draftId: string, revalidate: number = REVAL.live) =>
+  fetchJson<SleeperDraft>(`${V1}/draft/${draftId}`, revalidate);
+
+export const getDraftPicks = (draftId: string, revalidate: number = REVAL.live) =>
+  fetchJson<SleeperDraftPick[]>(`${V1}/draft/${draftId}/picks`, revalidate);
 
 export const getNflState = () => fetchJson<NflState>(`${V1}/state/nfl`, REVAL.state);
 

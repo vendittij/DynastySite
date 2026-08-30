@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { normalizeTrades, filterTrades, sideSummary, type SeasonTrades } from '@/lib/trades';
+import { normalizeTrades, filterTrades, sideSummary, pickKey, type SeasonTrades } from '@/lib/trades';
+import { playerInfo } from '@/lib/players';
 
 const fx = (n: string) => JSON.parse(readFileSync(`tests/fixtures/${n}.json`, 'utf8'));
 
@@ -102,5 +103,28 @@ describe('sideSummary', () => {
       picks: [{ season: '2025', round: 2, originalRosterId: 8, originalName: 'Team' }],
     };
     expect(sideSummary(side)).toBe('2025 R2 (own pick back)');
+  });
+
+  it('names the drafted player once the pick’s draft has completed', () => {
+    // The 2027 R2 (originally roster 5) trade from the fixtures: with a
+    // selections map, the pick carries the drafted player; without, it doesn't.
+    const s2025 = seasons.find((s) => s.season === '2025')!;
+    const source = {
+      ...s2025,
+      transactions: s2025.transactions.filter(
+        (t: { transaction_id: string }) => t.transaction_id === '1232159530574430209',
+      ),
+    };
+    const selections = new Map([[pickKey('2027', 2, 5), '4881']]);
+    const [t] = normalizeTrades([source], selections);
+    const receiver = t.sides.find((s) => s.rosterId === 1)!;
+    const pick = receiver.picks.find((p) => p.season === '2027' && p.round === 2)!;
+    expect(pick.selectedId).toBe('4881');
+    expect(sideSummary(receiver)).toContain(`(${playerInfo('4881').n})`);
+
+    const [bare] = normalizeTrades([source]);
+    const barePick = bare.sides.find((s) => s.rosterId === 1)!
+      .picks.find((p) => p.season === '2027' && p.round === 2)!;
+    expect(barePick.selectedId).toBeUndefined();
   });
 });

@@ -98,13 +98,17 @@ function SideAssets({ s, playerLink }: {
         {p.name} ({p.position})
       </Link>
     )),
-    ...s.picks.map((p, i) => (
-      <span key={`pk${i}`}>
-        {p.originalRosterId === s.rosterId
-          ? `${p.season} R${p.round} (own pick back)`
-          : `${p.season} R${p.round} via ${p.originalName}`}
-      </span>
-    )),
+    ...s.picks.map((p, i) => {
+      // Once the draft happened, say who the pick became.
+      const became = p.selectedId ? playerInfo(p.selectedId).n : null;
+      return (
+        <span key={`pk${i}`}>
+          {p.originalRosterId === s.rosterId
+            ? `${p.season} R${p.round} (own pick back${became ? `: ${became}` : ''})`
+            : `${p.season} R${p.round} via ${p.originalName}${became ? ` (${became})` : ''}`}
+        </span>
+      );
+    }),
     ...(s.faab ? [<span key="faab">${s.faab} FAAB</span>] : []),
   ];
   if (parts.length === 0) {

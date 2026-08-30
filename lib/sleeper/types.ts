@@ -94,6 +94,18 @@ export interface SleeperDraft {
   season: string;
   type?: string; // 'linear' | 'snake' | 'auction'
   draft_order: Record<string, number> | null; // user_id -> slot (1-based)
+  /** Slot (1-based, as string key) -> roster that originally owns the pick. */
+  slot_to_roster_id?: Record<string, number> | null;
+}
+
+export interface SleeperDraftPick {
+  round: number;
+  draft_slot: number;
+  pick_no: number;
+  /** The roster the player was drafted TO (follows trades), not the slot owner. */
+  roster_id: number;
+  picked_by: string;
+  player_id: string;
 }
 
 export interface NflState {
