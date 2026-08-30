@@ -209,6 +209,17 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
   const est = teamSeasons[0]?.season ?? current.season;
   const name = teamName(user, roster.roster_id);
 
+  // Past identities: every distinct team name this owner has worn, oldest
+  // first, minus the current name and the bare-username fallback.
+  const formerNames: string[] = [];
+  for (const s of [...seasons].sort((a, b) => a.season.localeCompare(b.season))) {
+    const u = s.users.find((x) => x.user_id === userId);
+    const r = s.rosters.find((x) => x.owner_id === userId);
+    if (!u || !r) continue;
+    const n = teamName(u, r.roster_id);
+    if (n !== name && n !== user.display_name && !formerNames.includes(n)) formerNames.push(n);
+  }
+
   // Picks owned across future seasons: own picks unless traded away, plus acquired
   const nextSeasons = [1, 2, 3].map((i) => String(parseInt(current.season, 10) + i));
   const nameByRoster = new Map(standings.map((t) => [t.rosterId, t.name]));
@@ -258,6 +269,11 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
               EST. {est} · {career.seasons} season{career.seasons === 1 ? '' : 's'}
               {played ? ` · ${me.wins}-${me.losses}${me.ties ? `-${me.ties}` : ''} this season` : ''}
             </p>
+            {formerNames.length > 0 && (
+              <p className="text-xs text-sage-400">
+                Formerly <span className="italic">{formerNames.join(' · ')}</span>
+              </p>
+            )}
           </div>
           <Shelf seasons={teamSeasons} bestFinish={career.bestFinish} />
         </div>

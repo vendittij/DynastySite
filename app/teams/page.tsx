@@ -1,16 +1,17 @@
 import Link from 'next/link';
-import { getRosters, getUsers } from '@/lib/sleeper/client';
+import { getRosters, getUsers, getLosersBracket, REVAL } from '@/lib/sleeper/client';
 import { getCurrentLeague, getAllSeasonInputs } from '@/lib/data';
 import { buildStandings } from '@/lib/standings';
 import { careerStats, seasonSummaries } from '@/lib/history';
-import { TrophyIcon } from '@/app/icons';
+import { playoffFinishes } from '@/lib/bracket';
+import { TrophyIcon, ToiletIcon } from '@/app/icons';
 
 export const revalidate = 300;
 export const metadata = { title: 'Teams' };
 
 export default async function Teams() {
   const league = await getCurrentLeague();
-  const [rosters, users, { seasons }] = await Promise.all([
+  const [rosters, users, { chain, seasons }] = await Promise.all([
     getRosters(league.league_id),
     getUsers(league.league_id),
     getAllSeasonInputs(),
@@ -34,6 +35,32 @@ export default async function Teams() {
     return `${lastDone.season}: ${row.wins}-${row.losses}${row.ties ? `-${row.ties}` : ''}${finish ? ` · #${finish} finish` : ''}`;
   };
 
+  // Reigning honors from the last completed season: champion, division
+  // winners (best record then PF, as in playoffSeeds), and the Sacko.
+  const champUserId = lastDone?.championUserId ?? null;
+  const divWinnerIds = new Set<string>();
+  if (lastDone) {
+    const seen = new Set<number>();
+    for (const t of lastDone.standings) {
+      if (!seen.has(t.division)) {
+        seen.add(t.division);
+        divWinnerIds.add(t.userId);
+      }
+    }
+  }
+  let sackoUserId: string | null = null;
+  try {
+    const lastLeague = chain.find((l) => l.season === lastDone?.season);
+    if (lastDone && lastLeague) {
+      const finishes = playoffFinishes(await getLosersBracket(lastLeague.league_id, REVAL.frozen));
+      const worst = Object.entries(finishes).sort((a, b) => b[1] - a[1])[0];
+      const rid = worst ? Number(worst[0]) : null;
+      sackoUserId = lastDone.standings.find((t) => t.rosterId === rid)?.userId ?? null;
+    }
+  } catch {
+    sackoUserId = null;
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-baseline gap-2">
@@ -46,8 +73,15 @@ export default async function Teams() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {standings.filter((t) => t.division === d).map((t) => {
               const c = career.get(t.userId);
+              const isChamp = t.userId === champUserId;
+              const isSacko = t.userId === sackoUserId;
+              const isDivWinner = !isChamp && divWinnerIds.has(t.userId);
               return (
-                <Link key={t.userId} href={`/teams/${t.userId}`} className="card card-hover">
+                <Link
+                  key={t.userId}
+                  href={`/teams/${t.userId}`}
+                  className={`${isChamp ? 'card-featured' : 'card'} card-hover`}
+                >
                   <div className="font-bold">{t.name}</div>
                   {t.ownerName && t.ownerName !== t.name && (
                     <div className="text-xs text-sage-400">{t.ownerName}</div>
@@ -67,6 +101,19 @@ export default async function Teams() {
                             <TrophyIcon key={i} className="inline-block align-[-0.125em]" />
                           ))}
                         </span>
+                      )}
+                    </div>
+                  )}
+                  {lastDone && (isChamp || isSacko || isDivWinner) && (
+                    <div className="mt-2">
+                      {isChamp && (
+                        <span className="hw-chip hw-brass"><TrophyIcon /> {lastDone.season} Champion</span>
+                      )}
+                      {isSacko && (
+                        <span className="stamp inline-flex items-center gap-1.5"><ToiletIcon /> {lastDone.season} Sacko</span>
+                      )}
+                      {isDivWinner && (
+                        <span className="badge border-brass-lo text-gold-400">{lastDone.season} Division Winner</span>
                       )}
                     </div>
                   )}
