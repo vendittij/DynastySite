@@ -335,30 +335,32 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
 
       <div className="grid gap-6 lg:grid-cols-3">
         <section className="lg:col-span-2">
-          <h2 className="section-title">Roster</h2>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {groups.map(([label, ids]) => (
-              <div key={label} className="card">
-                <h3 className="section-title">{label}</h3>
-                <table className="stat-table">
-                  <tbody>
-                    {(ids ?? []).map((id, i) => {
-                      const p = playerInfo(id);
-                      return (
-                        <tr key={`${id}-${i}`}>
-                          <td className="w-10 text-sage-400">{p.p}</td>
-                          <td>{p.n}</td>
-                          <td className="text-sage-400">{p.t ?? ''}</td>
-                        </tr>
-                      );
-                    })}
-                    {(ids ?? []).length === 0 && (
-                      <tr><td className="text-sage-400">Empty</td></tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            ))}
+          <div className="card">
+            <h2 className="section-title">Roster</h2>
+            <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+              {groups.map(([label, ids]) => (
+                <div key={label}>
+                  <h3 className="mb-1 text-[0.7rem] uppercase tracking-[0.1em] text-sage-400">{label}</h3>
+                  <table className="stat-table">
+                    <tbody>
+                      {(ids ?? []).map((id, i) => {
+                        const p = playerInfo(id);
+                        return (
+                          <tr key={`${id}-${i}`}>
+                            <td className="w-10 text-sage-400">{p.p}</td>
+                            <td>{p.n}</td>
+                            <td className="text-sage-400">{p.t ?? ''}</td>
+                          </tr>
+                        );
+                      })}
+                      {(ids ?? []).length === 0 && (
+                        <tr><td className="text-sage-400">Empty</td></tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -391,7 +393,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
           </div>
           <div>
             <h2 className="section-title">Trade history ({trades.length})</h2>
-            <div className="space-y-2">
+            <div className="scroll-y-quiet space-y-2">
               {trades.map((t) => (
                 <div key={t.id} className="card text-xs">
                   <div className="text-sage-400">

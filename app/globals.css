@@ -326,6 +326,16 @@ a { transition: color 0.15s ease; }
   --banner-fill: var(--color-turf-750);
 }
 
+/* Quiet vertical scroll region (trade history): capped height so the page
+   stays scannable, scrollbar hidden — the card clipped at the fold is the
+   affordance. The sanctioned exception to the no-inner-scrollbars rule. */
+.scroll-y-quiet {
+  max-height: 24rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.scroll-y-quiet::-webkit-scrollbar { display: none; }
+
 /* Lore-card tints: the H2H heat semantics (gold = you own them, clay = they
    own you) laid over the standard card fill. */
 .card-tint-gold { background: linear-gradient(0deg, rgba(233, 189, 94, 0.08), rgba(233, 189, 94, 0.08)), var(--color-turf-800); }

@@ -222,7 +222,7 @@ Themed native `<select>` for filters with more options than a chip row can carry
 - **Do** give shame its own deliberate materials (dashed border, stamp, clay) — the joke is in the craft.
 
 ### Don't:
-- **Don't** add fixed heights or inner scrollbars; the page scrolls, containers don't (horizontal table overflow is the one exception, inside its own card).
+- **Don't** add fixed heights or inner scrollbars; the page scrolls, containers don't. Two sanctioned exceptions: horizontal table overflow inside its own card, and `.scroll-y-quiet` (capped height, hidden scrollbar) on the team page's trade history so an unbounded feed can't stretch the page.
 - **Don't** put brass gradients on generic UI — brass is earned (The Brass Is Earned Rule).
 - **Don't** add drop shadows to resting surfaces; the crest is the only mounted object (The Flat Wall Rule).
 - **Don't** introduce a second accent hue; gold/brass vs. clay is the entire emotional range.
