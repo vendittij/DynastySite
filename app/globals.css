@@ -237,6 +237,25 @@ a { transition: color 0.15s ease; }
 }
 .select:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 1px; }
 
+/* Mobile H2H disclosure (native <details>): hide the browser's own marker
+   and draw a rotating chevron instead — gold when open, static rotation like
+   .nav-link's underline (only the transition is reduced-motion guarded). */
+.disclosure summary { list-style: none; }
+.disclosure summary::-webkit-details-marker { display: none; }
+.disclosure summary::after {
+  content: "▸";
+  display: inline-block;
+  margin-left: 0.5rem;
+  color: var(--color-sage-400);
+}
+.disclosure[open] summary::after {
+  color: var(--color-gold-400);
+  transform: rotate(90deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .disclosure summary::after { transition: transform 0.15s ease, color 0.15s ease; }
+}
+
 /* Small pill badge, e.g. "Preseason" next to a section-title. */
 .badge {
   display: inline-block;

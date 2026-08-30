@@ -84,7 +84,26 @@ export function sanitizeDoc(raw: string, opts: { stripTables?: boolean } = {}): 
     },
   });
   // Drop paragraphs that sanitized down to nothing — Google exports lots of them.
-  return clean.replace(/<p>(?:<(?:span|strong|em|u)><\/(?:span|strong|em|u)>|&nbsp;|\s)*<\/p>/g, '');
+  const trimmed = clean.replace(/<p>(?:<(?:span|strong|em|u)><\/(?:span|strong|em|u)>|&nbsp;|\s)*<\/p>/g, '');
+  // This doc is mirrored to the public, unauthenticated /rules page, but it also
+  // carries the commissioner's payment contact info (Zelle phone, Venmo handle).
+  // Mask those two shapes in the mirror; the linked "Source doc →" is still the
+  // place to get the real details.
+  return maskContactInfo(trimmed);
+}
+
+/**
+ * Mask payment contact PII before it reaches the public mirror. Conservative by
+ * design: only the two known-sensitive shapes are touched — a US-style phone
+ * number, and an @handle directly following "Venmo". Emails, years, scores, and
+ * @mentions elsewhere are left alone.
+ */
+export function maskContactInfo(text: string): string {
+  return text
+    // US-style phone number, e.g. "(518) 256-8228" or "518-256-8228".
+    .replace(/(?<!\w)(\(?\d{3}\)?[\s.\-]?\d{3}[\s.\-]?\d{4})\b/g, '•••-•••-••••')
+    // Venmo handle: only the @word right after "Venmo" (optional colon/space).
+    .replace(/(Venmo\s*:?\s*)@[\w.\-]+/gi, '$1@••••••');
 }
 
 export interface DocSection {

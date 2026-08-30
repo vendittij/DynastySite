@@ -57,6 +57,23 @@ export default async function History() {
   const owners = career.map((c) => ({ userId: c.userId, name: c.ownerName || c.name }));
   const abbrevs = abbreviateOwners(owners);
 
+  // Per-owner aggregate H2H record (sum of w/l across the row), for the
+  // mobile disclosure summary line — cheap since h2h is already computed.
+  const overallH2H = new Map<string, { w: number; l: number }>();
+  for (const row of owners) {
+    let w = 0;
+    let l = 0;
+    for (const col of owners) {
+      if (col.userId === row.userId) continue;
+      const cell = h2h[row.userId]?.[col.userId];
+      if (cell) {
+        w += cell.w;
+        l += cell.l;
+      }
+    }
+    overallH2H.set(row.userId, { w, l });
+  }
+
   // Per-owner chronological weekly-PF series (regular season + winners-bracket
   // playoffs — same game set `careerStats` uses for `highWeek`), for the
   // Trend sparkline column.
@@ -83,7 +100,7 @@ export default async function History() {
     <div className="space-y-8">
       <section>
         <h1 className="section-title">All-time standings</h1>
-        <div className="card overflow-x-auto">
+        <div className="hidden sm:block card overflow-x-auto">
           <table className="stat-table">
             <thead>
               <tr>
@@ -126,6 +143,38 @@ export default async function History() {
             </tbody>
           </table>
         </div>
+        <div className="sm:hidden space-y-2">
+          {career.map((c) => {
+            const series = weeklyPFByOwner.get(c.userId);
+            return (
+              <div key={c.userId} className="card card-tight">
+                <div className="flex items-baseline justify-between gap-2">
+                  <Link href={`/teams/${c.userId}`} className="block min-w-0 truncate font-bold">
+                    {c.name}
+                  </Link>
+                  <span className="shrink-0 tabular-nums">{c.wins}-{c.losses}-{c.ties}</span>
+                </div>
+                <div className="flex items-baseline justify-between gap-2 text-xs text-sage-400">
+                  <span className="min-w-0 truncate">{c.ownerName && c.ownerName !== c.name ? c.ownerName : ''}</span>
+                  <span className="shrink-0 tabular-nums">{c.winPct}%</span>
+                </div>
+                <div className="mt-1 flex items-center justify-between gap-2">
+                  <span className="text-xs text-sage-400 tabular-nums">
+                    PF {c.pf.toFixed(1)} · {c.playoffApps}&times; playoffs
+                    {c.championships > 0 && (
+                      <span className="ml-1">
+                        {Array.from({ length: c.championships }, (_, i) => (
+                          <TrophyIcon key={i} className="inline-block align-[-0.125em] text-gold-400" />
+                        ))}
+                      </span>
+                    )}
+                  </span>
+                  <Sparkline values={series?.values ?? []} label={series?.label} width={160} height={28} />
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </section>
 
       <section>
@@ -146,7 +195,7 @@ export default async function History() {
 
       <section>
         <h2 className="section-title">Head to head (all-time, W-L)</h2>
-        <div className="card overflow-x-auto">
+        <div className="hidden sm:block card overflow-x-auto">
           <table className="stat-table">
             <thead>
               <tr>
@@ -176,8 +225,43 @@ export default async function History() {
             </tbody>
           </table>
         </div>
+        <div className="sm:hidden space-y-2">
+          {owners.map((row) => {
+            const overall = overallH2H.get(row.userId) ?? { w: 0, l: 0 };
+            return (
+              <details key={row.userId} className="disclosure card-quiet card-tight">
+                <summary className="flex cursor-pointer items-center justify-between gap-2">
+                  <span className="min-w-0 truncate font-bold">{row.name}</span>
+                  <span className="shrink-0 tabular-nums text-sage-400">{overall.w}-{overall.l}</span>
+                </summary>
+                <table className="stat-table mt-2">
+                  <tbody>
+                    {owners
+                      .filter((col) => col.userId !== row.userId)
+                      .map((col) => {
+                        const cell = h2h[row.userId]?.[col.userId] ?? { w: 0, l: 0, t: 0 };
+                        const cls = cell.w > cell.l ? 'text-gold-400' : cell.w < cell.l ? 'text-sage-400' : '';
+                        const bg = heatColor(cell.w, cell.l);
+                        return (
+                          <tr key={col.userId}>
+                            <td>{col.name}</td>
+                            <td
+                              className={`text-center tabular-nums ${cls}`}
+                              style={bg ? { backgroundColor: bg } : undefined}
+                            >
+                              {cell.w}-{cell.l}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </details>
+            );
+          })}
+        </div>
         <p className="text-xs text-sage-400 mt-1">
-          Shaded by win rate — gold favors the row owner&apos;s record vs. the column owner, clay disfavors it.
+          Shaded by win rate — gold favors the named owner&apos;s record, clay disfavors it.
         </p>
       </section>
     </div>

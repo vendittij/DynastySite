@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
 
 const NAV = [
   ['/', 'Home'],
@@ -16,23 +17,89 @@ const NAV = [
 
 export default function NavLinks() {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
+  const activeLabel = NAV.find(([href]) => isActive(href))?.[1] ?? 'Menu';
+
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
   return (
-    <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs uppercase tracking-[0.12em] text-sage-400">
-      {NAV.map(([href, label]) => (
-        <Link
-          key={href}
-          href={href}
-          className={
-            isActive(href)
-              ? 'nav-link nav-link-active text-gold-400 underline underline-offset-8 decoration-brass-lo'
-              : 'nav-link hover:text-gold-400'
-          }
+    <>
+      {/* Desktop */}
+      <div className="hidden md:flex flex-wrap gap-x-3.5 gap-y-1 text-xs uppercase tracking-[0.12em] text-sage-400">
+        {NAV.map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className={
+              isActive(href)
+                ? 'nav-link nav-link-active text-gold-400 underline underline-offset-8 decoration-brass-lo'
+                : 'nav-link hover:text-gold-400'
+            }
+          >
+            {label}
+          </Link>
+        ))}
+      </div>
+
+      {/* Mobile */}
+      <div
+        ref={wrapRef}
+        className="relative md:hidden"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false);
+        }}
+        onBlur={(e) => {
+          if (!wrapRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
+        }}
+      >
+        <button
+          type="button"
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => setOpen((v) => !v)}
+          className="flex items-center gap-1 text-xs uppercase tracking-[0.12em] text-gold-400 focus-visible:outline-2 focus-visible:outline-gold-400 focus-visible:outline-offset-2"
         >
-          {label}
-        </Link>
-      ))}
-    </div>
+          {activeLabel}
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            className={`h-3 w-3 motion-safe:transition-transform motion-safe:duration-150 ${open ? 'rotate-180' : ''}`}
+          >
+            <path d="M5 7l5 5 5-5" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </button>
+
+        {open && (
+          <div
+            role="menu"
+            className="absolute left-0 z-50 mt-2 min-w-[11rem] rounded-[6px] border border-turf-600 bg-turf-800 p-2"
+          >
+            {NAV.map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={
+                  isActive(href)
+                    ? 'block px-3 py-2 text-xs uppercase tracking-[0.12em] text-gold-400'
+                    : 'block px-3 py-2 text-xs uppercase tracking-[0.12em] text-sage-400 hover:text-gold-400'
+                }
+              >
+                {label}
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

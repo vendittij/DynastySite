@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sanitizeDoc, splitSections } from '@/lib/docs';
+import { sanitizeDoc, splitSections, maskContactInfo } from '@/lib/docs';
 
 // Shaped like Google Docs' HTML export: formatting via generated classes in a
 // <style> block, links wrapped in the google.com/url redirector.
@@ -63,6 +63,46 @@ describe('sanitizeDoc', () => {
     expect(sanitizeDoc('<body><p><span class="c3"></span></p><p><span class="c3">real</span></p></body>')).toBe(
       '<p><span>real</span></p>',
     );
+  });
+});
+
+describe('maskContactInfo', () => {
+  it('masks a parenthesized phone number', () => {
+    expect(maskContactInfo('Zelle (518) 256-8228')).toBe('Zelle •••-•••-••••');
+  });
+
+  it('masks a dashed phone number', () => {
+    expect(maskContactInfo('Zelle 518-256-8228')).toBe('Zelle •••-•••-••••');
+  });
+
+  it('masks a Venmo handle', () => {
+    expect(maskContactInfo('Venmo @rguo98')).toBe('Venmo @••••••');
+  });
+
+  it('leaves an email address alone', () => {
+    expect(maskContactInfo('Contact jvenditti@agmednet.com for questions')).toBe(
+      'Contact jvenditti@agmednet.com for questions',
+    );
+  });
+
+  it('leaves a score alone', () => {
+    expect(maskContactInfo('Final score: 244.55')).toBe('Final score: 244.55');
+  });
+
+  it('leaves an @mention not preceded by Venmo alone', () => {
+    expect(maskContactInfo('shoutout @jvenditti for the win')).toBe('shoutout @jvenditti for the win');
+  });
+});
+
+describe('sanitizeDoc masks contact info', () => {
+  it('masks a Zelle phone number and Venmo handle in doc output', () => {
+    const html =
+      '<body><p><span class="c3">Pay via Zelle (518) 256-8228 or Venmo @rguo98.</span></p></body>';
+    const out = sanitizeDoc(html);
+    expect(out).not.toContain('256-8228');
+    expect(out).not.toContain('@rguo98');
+    expect(out).toContain('•••-•••-••••');
+    expect(out).toContain('Venmo @••••••');
   });
 });
 

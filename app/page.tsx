@@ -95,14 +95,29 @@ export default async function Home() {
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-6">
           {games.map(([a, b]) => (
             <div key={`${a}-${b}`} className="card text-sm">
-              {[a, b].map((rid) => (
-                <div key={rid} className="flex justify-between gap-2">
-                  <span className="truncate">{nameOf(rid)}</span>
-                  <span className={projected ? 'italic text-sage-400' : 'text-gold-400'}>
-                    {points.get(rid)?.toFixed(1) ?? '—'}
-                  </span>
-                </div>
-              ))}
+              {[a, b].map((rid) => {
+                const t = standings.find((s) => s.rosterId === rid);
+                const name = t?.name ?? nameOf(rid);
+                return (
+                  <div key={rid}>
+                    <div className="flex items-baseline justify-between gap-2">
+                      {t ? (
+                        <Link href={`/teams/${t.userId}`} className="truncate hover:text-gold-400" title={name}>
+                          {name}
+                        </Link>
+                      ) : (
+                        <span className="truncate" title={name}>{name}</span>
+                      )}
+                      <span className={projected ? 'italic text-sage-400' : 'text-gold-400'}>
+                        {points.get(rid)?.toFixed(1) ?? '—'}
+                      </span>
+                    </div>
+                    {t?.ownerName && t.ownerName !== name && (
+                      <div className="truncate text-xs text-sage-400">{t.ownerName}</div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           ))}
         </div>
