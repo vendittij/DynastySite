@@ -273,8 +273,6 @@ a { transition: color 0.15s ease; }
   white-space: nowrap;
 }
 .hw-brass { background: linear-gradient(160deg, var(--color-brass-hi), var(--color-brass-lo)); }
-.hw-silver { background: linear-gradient(160deg, #d9d9d0, #8f9389); }
-.hw-bronze { background: linear-gradient(160deg, #d29a6b, #8a5a34); }
 
 /* Season banners hanging in the rafters: a 1px edge layer under a clipped
    face — clip-path swallows real borders, so the edge is its own layer. */

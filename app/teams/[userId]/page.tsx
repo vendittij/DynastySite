@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getRosters, getUsers, getTradedPicks, getLosersBracket, REVAL } from '@/lib/sleeper/client';
 import { getAllSeasonInputs, getTrades, getCurrentLeague } from '@/lib/data';
 import { careerStats, seasonSummaries, headToHead, type CareerStats } from '@/lib/history';
-import { playoffFinishes } from '@/lib/bracket';
+import { playoffFinishes, bracketRosterIds } from '@/lib/bracket';
 import { filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
@@ -39,33 +39,34 @@ interface TeamSeason {
   ties: number;
   finish: number | null;
   champion: boolean;
-  runnerUp: boolean;
-  third: boolean;
   sacko: boolean;
   divisionWinner: boolean;
   inProgress: boolean;
 }
 
-/** A banner hangs only for an honor: a top-3 finish or a division title. */
-function earnedBanner(s: TeamSeason): boolean {
-  return !s.inProgress && (s.champion || s.runnerUp || s.third || s.divisionWinner);
-}
+/** Placement banners hang for finishes 1..10; the bottom two stay off the
+    wall (that shame lives on the shelf stamp). Division titles always hang,
+    as their own banner, even in a year that also hangs a placement. */
+const BANNER_FINISH_CAP = 10;
 
-function Banner({ s }: { s: TeamSeason }) {
-  const material = s.champion ? 'banner-brass'
-    : s.runnerUp ? 'banner-silver'
-    : s.third ? 'banner-bronze'
-    : 'banner-playoff';
-  const label = s.champion ? 'Champion'
-    : s.runnerUp ? 'Runner-up'
-    : s.third ? 'Third place'
-    : 'Division winner';
+function Banner({ s, kind }: { s: TeamSeason; kind: 'placement' | 'division' }) {
+  const division = kind === 'division';
+  const material = division ? 'banner-playoff'
+    : s.finish === 1 ? 'banner-brass'
+    : s.finish === 2 ? 'banner-silver'
+    : s.finish === 3 ? 'banner-bronze'
+    : '';
+  const label = division ? 'Division winner'
+    : s.finish === 1 ? 'Champion'
+    : s.finish === 2 ? 'Runner-up'
+    : s.finish === 3 ? 'Third place'
+    : `#${s.finish}`;
   return (
     <div className={`banner ${material}`}>
       <div className="banner-face">
         <div className="font-display text-sm font-bold">{s.season}</div>
         <div className="banner-sub font-display text-[0.6rem] font-semibold uppercase tracking-[0.12em]">
-          {s.champion && <TrophyIcon className="mx-auto mb-0.5 text-base" />}
+          {!division && s.finish === 1 && <TrophyIcon className="mx-auto mb-0.5 text-base" />}
           {label}
         </div>
         <div className="mt-auto pb-4 text-xs tabular-nums">
@@ -76,6 +77,7 @@ function Banner({ s }: { s: TeamSeason }) {
   );
 }
 
+/** The header plaque carries only the big hardware: titles and Sackos. */
 function Shelf({ seasons, bestFinish }: { seasons: TeamSeason[]; bestFinish: number | null }) {
   const items: React.ReactNode[] = [];
   for (const s of seasons) {
@@ -84,8 +86,6 @@ function Shelf({ seasons, bestFinish }: { seasons: TeamSeason[]; bestFinish: num
         <span key={`c${s.season}`} className="hw-chip hw-brass"><TrophyIcon /> {s.season} Champion</span>,
       );
     }
-    if (s.runnerUp) items.push(<span key={`r${s.season}`} className="hw-chip hw-silver">{s.season} Runner-up</span>);
-    if (s.third) items.push(<span key={`t${s.season}`} className="hw-chip hw-bronze">{s.season} Third place</span>);
     if (s.sacko) {
       items.push(
         <span key={`s${s.season}`} className="stamp inline-flex items-center gap-1.5"><ToiletIcon /> {s.season} Sacko</span>,
@@ -143,13 +143,19 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
     { userId },
   );
 
-  // The trophy case: per-season finishes plus each completed season's Sacko
-  // (worst decided finish in the losers bracket, as on the home-page honors).
+  // The trophy case: overall placements and each completed season's Sacko.
+  // The losers bracket mirrors the winners bracket, so its place k is overall
+  // place (winners-bracket size + k); its worst finisher is the Sacko.
   const sackoSeasons = new Set<string>();
+  const loserPlaces = new Map<string, Record<number, number>>(); // season -> rosterId -> overall place
   await Promise.all(seasons.filter((s) => s.throughWeek >= 18).map(async (s) => {
     const league = chain.find((l) => l.season === s.season);
     if (!league) return;
     const finishes = playoffFinishes(await getLosersBracket(league.league_id, REVAL.frozen));
+    const winnersCount = bracketRosterIds(s.bracket).size;
+    const overall: Record<number, number> = {};
+    for (const [rid, p] of Object.entries(finishes)) overall[Number(rid)] = winnersCount + p;
+    loserPlaces.set(s.season, overall);
     const worst = Object.entries(finishes).sort((a, b) => b[1] - a[1])[0];
     if (worst && s.rosters.find((r) => r.roster_id === Number(worst[0]))?.owner_id === userId) {
       sackoSeasons.add(s.season);
@@ -161,7 +167,9 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
       const row = sum.standings.find((t) => t.userId === userId);
       if (!row) return [];
       const input = seasons.find((s) => s.season === sum.season)!;
-      const finish = sum.finishes[row.rosterId] ?? null;
+      const finish = sum.finishes[row.rosterId]
+        ?? loserPlaces.get(sum.season)?.[row.rosterId]
+        ?? null;
       // Division winner: best record per division (wins then PF) — the same
       // rule playoffSeeds uses, on standings that arrive already sorted so.
       const divisionLeaders = new Map<number, number>();
@@ -173,8 +181,6 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
         wins: row.wins, losses: row.losses, ties: row.ties,
         finish,
         champion: finish === 1,
-        runnerUp: finish === 2,
-        third: finish === 3,
         sacko: sackoSeasons.has(sum.season),
         divisionWinner: divisionLeaders.get(row.division) === row.rosterId,
         inProgress: input.throughWeek < 18,
@@ -281,9 +287,14 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
         <StatStrip c={career} />
       </header>
 
-      {teamSeasons.some(earnedBanner) && (
+      {teamSeasons.some((s) => !s.inProgress
+        && ((s.finish != null && s.finish <= BANNER_FINISH_CAP) || s.divisionWinner)) && (
         <div className="flex flex-wrap gap-3">
-          {teamSeasons.filter(earnedBanner).map((s) => <Banner key={s.season} s={s} />)}
+          {teamSeasons.filter((s) => !s.inProgress).flatMap((s) => [
+            ...(s.finish != null && s.finish <= BANNER_FINISH_CAP
+              ? [<Banner key={`p${s.season}`} s={s} kind="placement" />] : []),
+            ...(s.divisionWinner ? [<Banner key={`d${s.season}`} s={s} kind="division" />] : []),
+          ])}
         </div>
       )}
 
