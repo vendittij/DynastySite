@@ -338,7 +338,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <section className="lg:col-span-2">
+        <section className="space-y-6 lg:col-span-2">
           <div className="card">
             <h2 className="section-title">Roster</h2>
             <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
@@ -370,6 +370,26 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
               })}
             </div>
           </div>
+
+          {trades.length > 0 && (
+            <div>
+              <h2 className="section-title">Trade history ({trades.length})</h2>
+              <div className="scroll-y-quiet grid gap-2 sm:grid-cols-2">
+                {trades.map((t) => (
+                  <div key={t.id} className="card text-xs">
+                    <div className="text-sage-400">
+                      {t.season} · {t.offseason ? 'Offseason' : `week ${t.week}`}
+                    </div>
+                    {t.sides.map((s) => (
+                      <div key={s.rosterId}>
+                        <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
 
         <section className="space-y-6">
@@ -429,23 +449,6 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
                 ))}
               </ul>
             )}
-          </div>
-          <div>
-            <h2 className="section-title">Trade history ({trades.length})</h2>
-            <div className="scroll-y-quiet space-y-2">
-              {trades.map((t) => (
-                <div key={t.id} className="card text-xs">
-                  <div className="text-sage-400">
-                    {t.season} · {t.offseason ? 'Offseason' : `week ${t.week}`}
-                  </div>
-                  {t.sides.map((s) => (
-                    <div key={s.rosterId}>
-                      <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
           </div>
         </section>
       </div>
