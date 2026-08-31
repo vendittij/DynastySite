@@ -101,13 +101,7 @@ export default async function Home() {
                 return (
                   <div key={rid}>
                     <div className="flex items-baseline justify-between gap-2">
-                      {t ? (
-                        <Link href={`/teams/${t.userId}`} className="truncate hover:text-gold-400" title={name}>
-                          {name}
-                        </Link>
-                      ) : (
-                        <span className="truncate" title={name}>{name}</span>
-                      )}
+                      <span className="truncate" title={name}>{name}</span>
                       <span className={projected ? 'italic text-sage-400' : 'text-gold-400'}>
                         {points.get(rid)?.toFixed(1) ?? '—'}
                       </span>
