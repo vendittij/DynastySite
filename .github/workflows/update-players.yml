@@ -16,8 +16,10 @@ jobs:
       - run: npm run update-players
       - name: Commit if changed
         run: |
-          git config user.name "player-db-bot"
-          git config user.email "actions@users.noreply.github.com"
+          # Author as the repo owner: Vercel blocks deploys of commits whose
+          # git author isn't a team member, so bot-authored refreshes never go live
+          git config user.name "John Venditti"
+          git config user.email "jdv005@bucknell.edu"
           git add data/players.json
           git diff --cached --quiet || git commit -m "Refresh player DB"
           git push
