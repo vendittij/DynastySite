@@ -103,7 +103,7 @@ export default async function Home() {
                     <div className="flex items-baseline justify-between gap-2">
                       <span className="truncate" title={name}>{name}</span>
                       <span className={projected ? 'italic text-sage-400' : 'text-gold-400'}>
-                        {points.get(rid)?.toFixed(1) ?? '—'}
+                        {points.get(rid)?.toFixed(2) ?? '—'}
                       </span>
                     </div>
                     {t?.ownerName && t.ownerName !== name && (
