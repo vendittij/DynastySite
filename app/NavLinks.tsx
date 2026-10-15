@@ -3,25 +3,15 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
-
-const NAV = [
-  ['/', 'Home'],
-  ['/teams', 'Teams'],
-  ['/history', 'History'],
-  ['/draft', 'Draft'],
-  ['/trades', 'Trades'],
-  ['/records', 'Record Book'],
-  ['/rules', 'Rules'],
-  ['/punishments', 'Punishments'],
-] as const;
+import { NAV, activeNavLabel, isActivePath, normalizePathname } from '@/lib/nav';
 
 export default function NavLinks() {
-  const pathname = usePathname();
+  // Normalized because the root route's server render reports "/index" — see lib/nav.
+  const pathname = normalizePathname(usePathname());
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-  const activeLabel = NAV.find(([href]) => isActive(href))?.[1] ?? 'Menu';
+  const isActive = (href: string) => isActivePath(pathname, href);
+  const activeLabel = activeNavLabel(pathname);
 
   // Close the mobile menu on navigation. Derived during render rather than in an
   // effect so it lands before paint and doesn't trigger a cascading render.
