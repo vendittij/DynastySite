@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 const NAV = [
   ['/', 'Home'],
@@ -23,9 +23,13 @@ export default function NavLinks() {
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
   const activeLabel = NAV.find(([href]) => isActive(href))?.[1] ?? 'Menu';
 
-  useEffect(() => {
+  // Close the mobile menu on navigation. Derived during render rather than in an
+  // effect so it lands before paint and doesn't trigger a cascading render.
+  const [menuPath, setMenuPath] = useState(pathname);
+  if (menuPath !== pathname) {
+    setMenuPath(pathname);
     setOpen(false);
-  }, [pathname]);
+  }
 
   return (
     <>
