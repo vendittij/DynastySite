@@ -103,16 +103,17 @@ function Shelf({ seasons, bestFinish }: { seasons: TeamSeason[]; bestFinish: num
   return <div className="flex flex-wrap items-center gap-2">{items}</div>;
 }
 
-function StatStrip({ c }: { c: CareerStats }) {
+function StatStrip({ c, trades }: { c: CareerStats; trades: { total: number; season: string; thisSeason: number } }) {
   const cells: [string, string, string?][] = [
     ['All-time', `${c.wins}-${c.losses}${c.ties ? `-${c.ties}` : ''}`],
     ['Win %', `${c.winPct}`],
+    ['Trades', `${trades.total}`, `${trades.season}: ${trades.thisSeason}`],
     ['Points for', c.pf.toLocaleString('en-US', { maximumFractionDigits: 0 })],
     ['Playoffs', c.playoffApps ? `${c.playoffApps}× · ${c.playoffWins}-${c.playoffLosses}` : '—'],
     ['High week', c.highWeek.points.toFixed(1), `${c.highWeek.season} wk ${c.highWeek.week}`],
   ];
   return (
-    <div className="card card-tight grid grid-cols-3 gap-y-3 sm:grid-cols-5">
+    <div className="card card-tight grid grid-cols-3 gap-y-3 sm:grid-cols-6">
       {cells.map(([label, value, sub], i) => (
         <div key={label} className={`px-3 ${i > 0 ? 'sm:border-l sm:border-turf-700' : ''}`}>
           <div className="text-[0.65rem] uppercase tracking-[0.1em] text-sage-400">{label}</div>
@@ -296,7 +297,14 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
           </div>
           <Shelf seasons={teamSeasons} bestFinish={career.bestFinish} />
         </div>
-        <StatStrip c={career} />
+        <StatStrip
+          c={career}
+          trades={{
+            total: trades.length,
+            season: current.season,
+            thisSeason: trades.filter((t) => t.season === current.season).length,
+          }}
+        />
       </header>
 
       {teamSeasons.some((s) => !s.inProgress
