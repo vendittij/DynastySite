@@ -238,9 +238,11 @@ export default async function Home() {
                 </>
               );
               // The wrapper is the grid cell (and the thing that slides); `grid`
-              // stretches the card to the row height like before.
+              // stretches the card to the row height like before, and
+              // grid-cols-1 (minmax(0,1fr)) stops long nowrap names from
+              // widening the card past its cell into its neighbor.
               return (
-                <ReorderItem key={p.originalRosterId} id={String(p.originalRosterId)} as="div" className="grid">
+                <ReorderItem key={p.originalRosterId} id={String(p.originalRosterId)} as="div" className="grid grid-cols-1">
                   {ownerUserId ? (
                     <Link href={`/teams/${ownerUserId}`} className="card card-hover text-sm">
                       {content}
