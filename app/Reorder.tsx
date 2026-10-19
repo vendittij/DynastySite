@@ -54,6 +54,9 @@ export function ReorderGroup({
   const ids = items.map((el) => el.props.id);
   const idsKey = ids.join('\u0000');
   const [shown, setShown] = useState<string[] | null>(null);
+  // Motion measures layout only when this changes, so the instant pre-paint
+  // swap to the old order isn't animated — only the slide that follows it.
+  const [slide, setSlide] = useState(0);
 
   useLayoutEffect(() => {
     const current = idsKey.split('\u0000');
@@ -68,32 +71,52 @@ export function ReorderGroup({
     setShown(prior);
     const t = window.setTimeout(() => {
       setShown(null);
+      setSlide((n) => n + 1);
       writeOrder(storageKey, current);
     }, START_DELAY_MS);
     return () => window.clearTimeout(t);
   }, [storageKey, idsKey]);
 
-  const byId = new Map(items.map((el) => [el.props.id, el]));
+  const byId = new Map(items.map((el) => [el.props.id, el.props]));
   const order = shown ?? ids;
   const Tag = groupTags[as];
+  // The motion elements are created here rather than by ReorderItem: the item
+  // elements arrive as props and never change identity, so React would skip
+  // re-rendering them on reorder — and motion only measures a layout change
+  // when its own component re-renders.
   return (
     <Tag className={className}>
-      {order.map((id, i) => (
-        <PositionContext.Provider key={id} value={i}>
-          {byId.get(id)}
-        </PositionContext.Provider>
-      ))}
+      {order.map((id, i) => {
+        const item = byId.get(id)!;
+        return (
+          <PositionContext.Provider key={id} value={i}>
+            <MotionItem {...item} dep={slide} />
+          </PositionContext.Provider>
+        );
+      })}
     </Tag>
   );
 }
 
-export function ReorderItem({ as = 'tr', className, children }: ItemProps) {
+function MotionItem({ id, as = 'tr', className, children, dep }: ItemProps & { dep?: number }) {
   const Comp = itemTags[as];
   return (
-    <Comp layout="position" transition={SPRING} className={className}>
+    <Comp
+      layout="position"
+      layoutDependency={dep ?? 0}
+      transition={SPRING}
+      className={className}
+      data-reorder-id={id}
+    >
       {children}
     </Comp>
   );
+}
+
+/** Marker for one entry of a ReorderGroup; the group reads its props and
+ *  renders it. */
+export function ReorderItem(props: ItemProps) {
+  return <MotionItem {...props} />;
 }
 
 /** The item's current 1-based rank, so rank/pick labels stay put while teams

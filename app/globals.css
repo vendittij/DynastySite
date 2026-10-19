@@ -417,3 +417,6 @@ a { transition: color 0.15s ease; }
 /* Sparkline readout target: focusable for arrow-key scrubbing. */
 .spark { outline: none; border-radius: 3px; }
 .spark:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 2px; }
+/* Reordering rows slide over each other: give them the card's fill so a moving
+   row hides the one it crosses. :where keeps this below .tr-link:hover. */
+:where(.stat-table) tr[data-reorder-id] { background-color: var(--color-turf-800); }
