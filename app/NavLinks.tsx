@@ -1,9 +1,17 @@
 'use client';
 
-import Link from 'next/link';
+import Link, { useLinkStatus } from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { NAV, activeNavLabel, isActivePath, normalizePathname } from '@/lib/nav';
+
+/** Label that dims while its link is navigating. Uses the pending state rather
+ *  than a spinner so nothing shifts; it's only visible when the route wasn't
+ *  prefetched (dynamic /trades, or a slow connection). */
+function LinkLabel({ label }: { label: string }) {
+  const { pending } = useLinkStatus();
+  return <span className={`transition-opacity duration-150 ${pending ? 'opacity-40' : ''}`}>{label}</span>;
+}
 
 export default function NavLinks() {
   // Normalized because the root route's server render reports "/index" — see lib/nav.
@@ -35,7 +43,7 @@ export default function NavLinks() {
                 : 'nav-link hover:text-gold-400'
             }
           >
-            {label}
+            <LinkLabel label={label} />
           </Link>
         ))}
       </div>
@@ -88,7 +96,7 @@ export default function NavLinks() {
                     : 'block px-3 py-2 text-xs uppercase tracking-[0.12em] text-sage-400 hover:text-gold-400'
                 }
               >
-                {label}
+                <LinkLabel label={label} />
               </Link>
             ))}
           </div>
