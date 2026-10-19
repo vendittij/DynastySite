@@ -3,6 +3,7 @@ import { getAllSeasonInputs } from '@/lib/data';
 import { careerStats, seasonSummaries, headToHead, allGames, type GameResult } from '@/lib/history';
 import SeasonCard from '@/app/SeasonCard';
 import Sparkline from '@/app/Sparkline';
+import { ReorderGroup, ReorderItem } from '@/app/Reorder';
 import { TrophyIcon } from '@/app/icons';
 
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
@@ -83,7 +84,7 @@ export default async function History() {
     if (arr) arr.push(g);
     else gamesByOwner.set(g.userId, [g]);
   }
-  const weeklyPFByOwner = new Map<string, { values: number[]; label: string }>();
+  const weeklyPFByOwner = new Map<string, { values: number[]; games: string[]; label: string }>();
   for (const [userId, games] of gamesByOwner) {
     games.sort((a, b) => a.season.localeCompare(b.season) || a.week - b.week);
     const values = games.map((g) => g.points);
@@ -93,7 +94,7 @@ export default async function History() {
     const min = Math.min(...values);
     const max = Math.max(...values);
     const label = `Weekly PF trend (5-game avg), ${seasonSpan}, min ${min.toFixed(1)}, max ${max.toFixed(1)}`;
-    weeklyPFByOwner.set(userId, { values, label });
+    weeklyPFByOwner.set(userId, { values, games: games.map((g) => `${g.season} · Wk ${g.week}`), label });
   }
 
   return (
@@ -108,9 +109,9 @@ export default async function History() {
                 <th className="num">Playoffs</th><th>Titles</th><th>2nd</th><th>Best</th><th>High week</th><th>Trend</th>
               </tr>
             </thead>
-            <tbody>
+            <ReorderGroup storageKey="history-alltime-table" as="tbody">
               {career.map((c) => (
-                <tr key={c.userId} className="tr-link">
+                <ReorderItem key={c.userId} id={c.userId} as="tr" className="tr-link">
                   <td>
                     <Link href={`/teams/${c.userId}`} className="row-anchor">{c.name}</Link>
                     {c.ownerName && c.ownerName !== c.name && (
@@ -135,19 +136,19 @@ export default async function History() {
                   <td>
                     {(() => {
                       const series = weeklyPFByOwner.get(c.userId);
-                      return <Sparkline values={series?.values ?? []} label={series?.label} />;
+                      return <Sparkline values={series?.values ?? []} games={series?.games} label={series?.label} />;
                     })()}
                   </td>
-                </tr>
+                </ReorderItem>
               ))}
-            </tbody>
+            </ReorderGroup>
           </table>
         </div>
-        <div className="sm:hidden space-y-2">
+        <ReorderGroup storageKey="history-alltime-cards" as="div" className="sm:hidden space-y-2">
           {career.map((c) => {
             const series = weeklyPFByOwner.get(c.userId);
             return (
-              <div key={c.userId} className="card card-tight">
+              <ReorderItem key={c.userId} id={c.userId} as="div" className="card card-tight">
                 <div className="flex items-baseline justify-between gap-2">
                   <Link href={`/teams/${c.userId}`} className="block min-w-0 truncate font-bold">
                     {c.name}
@@ -169,12 +170,12 @@ export default async function History() {
                       </span>
                     )}
                   </span>
-                  <Sparkline values={series?.values ?? []} label={series?.label} width={160} height={28} />
+                  <Sparkline values={series?.values ?? []} games={series?.games} label={series?.label} width={160} height={28} />
                 </div>
-              </div>
+              </ReorderItem>
             );
           })}
-        </div>
+        </ReorderGroup>
       </section>
 
       <section>

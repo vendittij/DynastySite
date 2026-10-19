@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { TrophyIcon, ToiletIcon } from '@/app/icons';
+import { ReorderGroup, ReorderItem, Position } from '@/app/Reorder';
 import { getNflState, getMatchups, getRosters, getUsers, getLosersBracket } from '@/lib/sleeper/client';
 import { getCurrentLeague, getTrades, getDraftContext, getScoredProjections, getAllSeasonInputs } from '@/lib/data';
 import { buildStandings, playoffSeeds } from '@/lib/standings';
@@ -158,9 +159,9 @@ export default async function Home() {
                   <thead>
                     <tr><th>{league.metadata?.[`division_${d}`] ?? `Div ${d}`}</th><th className="num">W-L</th><th className="num">PF</th></tr>
                   </thead>
-                  <tbody>
+                  <ReorderGroup storageKey={`standings-${league.season}-div${d}`} as="tbody">
                     {standings.filter((t) => t.division === d).map((t) => (
-                      <tr key={t.rosterId} className="tr-link">
+                      <ReorderItem key={t.rosterId} id={String(t.rosterId)} as="tr" className="tr-link">
                         <td>
                           <Link href={`/teams/${t.userId}`} className="row-anchor">
                             {seeds.includes(t.rosterId) ? '★ ' : ''}{t.name}
@@ -171,9 +172,9 @@ export default async function Home() {
                         </td>
                         <td className="num">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td>
                         <td className="num">{t.pf.toFixed(1)}</td>
-                      </tr>
+                      </ReorderItem>
                     ))}
-                  </tbody>
+                  </ReorderGroup>
                 </table>
               </div>
             ))}
@@ -218,12 +219,12 @@ export default async function Home() {
               Full order
             </Link>
           </div>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <ReorderGroup storageKey={`pickrace-${draft.targetSeason}`} as="div" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {draft.order.map((p) => {
               const ownerUserId = standings.find((t) => t.rosterId === p.ownerRosterId)?.userId;
               const content = (
                 <>
-                  <div className="bib">1.{String(p.pick).padStart(2, '0')}</div>
+                  <div className="bib"><Position prefix="1." pad={2} /></div>
                   <div className="truncate font-bold">{p.originalName}</div>
                   {p.originalOwner && p.originalOwner !== p.originalName && (
                     <div className="truncate text-xs text-sage-400">{p.originalOwner}</div>
@@ -236,17 +237,21 @@ export default async function Home() {
                   )}
                 </>
               );
-              return ownerUserId ? (
-                <Link key={p.pick} href={`/teams/${ownerUserId}`} className="card card-hover text-sm">
-                  {content}
-                </Link>
-              ) : (
-                <div key={p.pick} className="card text-sm">
-                  {content}
-                </div>
+              // The wrapper is the grid cell (and the thing that slides); `grid`
+              // stretches the card to the row height like before.
+              return (
+                <ReorderItem key={p.originalRosterId} id={String(p.originalRosterId)} as="div" className="grid">
+                  {ownerUserId ? (
+                    <Link href={`/teams/${ownerUserId}`} className="card card-hover text-sm">
+                      {content}
+                    </Link>
+                  ) : (
+                    <div className="card text-sm">{content}</div>
+                  )}
+                </ReorderItem>
               );
             })}
-          </div>
+          </ReorderGroup>
         </section>
       )}
     </div>

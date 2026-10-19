@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getAllSeasonInputs, getTrades } from '@/lib/data';
 import { filterTrades, tradeLeaderboard } from '@/lib/trades';
+import { ReorderGroup, ReorderItem, Position } from '@/app/Reorder';
 import type { TradeSide } from '@/lib/trades';
 import { playerInfo } from '@/lib/players';
 import TeamSelect from '@/app/trades/TeamSelect';
@@ -78,21 +79,21 @@ export default async function Trades({
         {/* Column dividers are each item's left border; the list is pulled left
             by one gutter so the first column's border falls outside the clip. */}
         <div className="overflow-hidden">
-          <ol className="-ml-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-            {board.map((r, i) => (
-              <li key={r.userId} className="border-l border-turf-700 px-3">
+          <ReorderGroup storageKey="trades-leaderboard" as="ol" className="-ml-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+            {board.map((r) => (
+              <ReorderItem key={r.userId} id={r.userId} as="li" className="border-l border-turf-700 px-3">
                 <Link
                   href={link({ team: r.userId })}
                   className="group flex items-baseline gap-1.5 py-0.5 text-sm"
                 >
-                  <span className="w-4 text-right text-xs tabular-nums text-sage-400">{i + 1}</span>
+                  <span className="w-4 text-right text-xs tabular-nums text-sage-400"><Position /></span>
                   <span className="min-w-0 flex-1 truncate font-bold group-hover:underline">{r.name}</span>
                   <span className="font-bold tabular-nums text-gold-400">{r.allTime}</span>
                   <span className="w-5 text-xs tabular-nums text-sage-400">({r.season})</span>
                 </Link>
-              </li>
+              </ReorderItem>
             ))}
-          </ol>
+          </ReorderGroup>
         </div>
       </div>
 

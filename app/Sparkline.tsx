@@ -1,9 +1,18 @@
+'use client';
+
 /** Compact, deliberately recessive line chart for a single owner's per-game
  *  points-for history. No axes, no gridlines, no per-point labels — the
  *  numbers live in the neighboring table columns; this is just shape.
  *  Raw weekly scores are too noisy at this size, so the line is a centered
- *  rolling average drawn as a Catmull-Rom curve. */
+ *  rolling average drawn as a Catmull-Rom curve.
+ *  Hover, drag or tap scrubs a readout of the nearest game (raw score, when,
+ *  and the smoothed value under the cursor); arrow keys do the same. */
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
+import { nearestIndex } from '@/lib/reorder';
+
 const SMOOTH_WINDOW = 5;
+const DOT_SPRING = { type: 'spring', stiffness: 500, damping: 40 } as const;
 
 function rollingMean(values: number[], window: number): number[] {
   const half = Math.floor(window / 2);
@@ -35,15 +44,33 @@ function curvePath(pts: readonly (readonly [number, number])[]): string {
 
 export default function Sparkline({
   values,
+  games,
   width = 110,
   height = 26,
   label,
 }: {
   values: number[];
+  /** Per-game "2025 · Wk 7" labels, parallel to values. */
+  games?: string[];
   width?: number;
   height?: number;
   label?: string;
 }) {
+  const [active, setActive] = useState<number | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const reduceMotion = useReducedMotion();
+
+  // A tap leaves the readout up (touch has no hover to end it); the next tap
+  // anywhere else dismisses it.
+  useEffect(() => {
+    if (active === null) return;
+    const dismiss = (e: PointerEvent) => {
+      if (!svgRef.current?.contains(e.target as Node)) setActive(null);
+    };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [active]);
+
   if (values.length < 2) {
     return <span className="text-sage-400">—</span>;
   }
@@ -75,19 +102,87 @@ export default function Sparkline({
   const rawMax = Math.max(...values);
   const ariaLabel = label ?? `Weekly PF trend, min ${rawMin.toFixed(1)}, max ${rawMax.toFixed(1)}`;
 
+  const scrub = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - rect.left) / rect.width) * width;
+    setActive(nearestIndex(x, values.length, pad, innerW));
+  };
+
+  const onKeyDown = (e: KeyboardEvent<SVGSVGElement>) => {
+    const last = values.length - 1;
+    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+    if (step) {
+      e.preventDefault();
+      setActive((a) => Math.min(last, Math.max(0, (a ?? last) + step)));
+    } else if (e.key === 'Home' || e.key === 'End') {
+      e.preventDefault();
+      setActive(e.key === 'Home' ? 0 : last);
+    } else if (e.key === 'Escape') {
+      setActive(null);
+    }
+  };
+
+  const at = active ?? values.length - 1;
+  const [dotX, dotY] = points[at];
+  // Keep the readout inside the chart's footprint at either end.
+  const anchor = dotX / width < 0.3 ? 'left-0' : dotX / width > 0.7 ? 'right-0' : 'left-1/2 -translate-x-1/2';
+
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={ariaLabel}>
-      <title>{ariaLabel}</title>
-      <path d={areaPath} fill="rgba(233, 189, 94, 0.10)" />
-      <path
-        d={linePath}
-        stroke="#e9bd5e"
-        strokeWidth={2}
-        fill="none"
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <circle cx={lastX} cy={lastY} r={2.5} fill="#e9bd5e" stroke="#16241c" strokeWidth={2} />
-    </svg>
+    <span className="relative inline-block align-middle leading-none">
+      <svg
+        ref={svgRef}
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={ariaLabel}
+        tabIndex={0}
+        className="spark cursor-crosshair touch-pan-y"
+        onPointerDown={scrub}
+        onPointerMove={(e) => {
+          // Mouse scrubs on hover; touch/pen only while pressed.
+          if (e.pointerType === 'mouse' || e.buttons) scrub(e);
+        }}
+        onPointerLeave={(e) => {
+          if (e.pointerType === 'mouse') setActive(null);
+        }}
+        onFocus={() => setActive((a) => a ?? values.length - 1)}
+        onBlur={() => setActive(null)}
+        onKeyDown={onKeyDown}
+      >
+        <title>{ariaLabel}</title>
+        <path d={areaPath} fill="rgba(233, 189, 94, 0.10)" />
+        <path
+          d={linePath}
+          stroke="#e9bd5e"
+          strokeWidth={2}
+          fill="none"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+        {active !== null && (
+          <line x1={dotX} x2={dotX} y1={pad / 2} y2={baseline} stroke="#93a690" strokeWidth={1} strokeDasharray="2 2" />
+        )}
+        <motion.circle
+          initial={false}
+          animate={{ cx: dotX, cy: dotY }}
+          transition={reduceMotion ? { duration: 0 } : DOT_SPRING}
+          r={active !== null ? 3 : 2.5}
+          fill="#e9bd5e"
+          stroke="#16241c"
+          strokeWidth={2}
+        />
+      </svg>
+      {active !== null && (
+        <span
+          role="status"
+          className={`pointer-events-none absolute bottom-full z-10 mb-1 whitespace-nowrap rounded border border-turf-600 bg-turf-950 px-1.5 py-1 text-[0.7rem] leading-tight ${anchor}`}
+        >
+          <span className="font-bold tabular-nums text-gold-400">{values[active].toFixed(1)}</span>
+          {games?.[active] && <span className="text-cream-300"> · {games[active]}</span>}
+          <span className="block tabular-nums text-sage-400">5-game avg {smoothed[active].toFixed(1)}</span>
+        </span>
+      )}
+    </span>
   );
 }

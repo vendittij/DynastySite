@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getDraftContext } from '@/lib/data';
 import { winBucket } from '@/lib/draft-order';
+import { ReorderGroup, ReorderItem, Position } from '@/app/Reorder';
 
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
 export const metadata = { title: 'Draft' };
@@ -32,10 +33,10 @@ export default async function Draft() {
                 <th className="num">Record</th><th>Win bucket</th><th className="num">maxPF</th><th></th>
               </tr>
             </thead>
-            <tbody>
+            <ReorderGroup storageKey={`draft-${ctx.targetSeason}`} as="tbody">
               {ctx.order.map((p) => (
-                <tr key={p.pick} className="tr-link">
-                  <td><span className="bib">1.{String(p.pick).padStart(2, '0')}</span></td>
+                <ReorderItem key={p.originalRosterId} id={String(p.originalRosterId)} as="tr" className="tr-link">
+                  <td><span className="bib"><Position prefix="1." pad={2} /></span></td>
                   <td>
                     {p.originalName}
                     {p.originalOwner && p.originalOwner !== p.originalName && (
@@ -57,9 +58,9 @@ export default async function Draft() {
                   <td className="text-xs uppercase tracking-widest text-sage-400">
                     {p.locked ? 'locked' : 'proj'}
                   </td>
-                </tr>
+                </ReorderItem>
               ))}
-            </tbody>
+            </ReorderGroup>
           </table>
         </div>
       </section>

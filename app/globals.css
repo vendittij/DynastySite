@@ -413,3 +413,7 @@ a { transition: color 0.15s ease; }
   padding: 0.375rem 0.5rem;
   vertical-align: top;
 }
+
+/* Sparkline readout target: focusable for arrow-key scrubbing. */
+.spark { outline: none; border-radius: 3px; }
+.spark:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 2px; }
