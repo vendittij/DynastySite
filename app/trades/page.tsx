@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getAllSeasonInputs, getTrades } from '@/lib/data';
-import { filterTrades } from '@/lib/trades';
+import { filterTrades, tradeLeaderboard } from '@/lib/trades';
 import type { TradeSide } from '@/lib/trades';
 import { playerInfo } from '@/lib/players';
 import TeamSelect from '@/app/trades/TeamSelect';
@@ -16,7 +16,7 @@ export default async function Trades({
   searchParams: Promise<{ season?: string; team?: string; player?: string }>;
 }) {
   const { season, team, player } = await searchParams;
-  const { state, chain, seasons } = await getAllSeasonInputs();
+  const { state, current, chain, seasons } = await getAllSeasonInputs();
   const all = await getTrades(chain, state);
   const trades = filterTrades(all, { season, userId: team, playerId: player });
 
@@ -25,6 +25,9 @@ export default async function Trades({
     .map((u) => ({ userId: u.user_id, name: u.display_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const years = chain.map((l) => l.season).reverse();
+  // Leaderboard ignores the season/team/player filters on purpose: it answers
+  // "who trades most" across the whole league.
+  const board = tradeLeaderboard(all, owners, current.season);
 
   const link = (params: { season?: string; team?: string; player?: string }) => {
     const q = new URLSearchParams();
@@ -63,6 +66,34 @@ export default async function Trades({
             ✕ Reset filters
           </Link>
         )}
+      </div>
+
+      <div className="card card-tight">
+        <div className="mb-1 flex items-baseline justify-between gap-2">
+          <h2 className="section-title">Trade leaderboard</h2>
+          <span className="text-[0.65rem] uppercase tracking-[0.1em] text-sage-400">
+            All-time ({current.season})
+          </span>
+        </div>
+        {/* Column dividers are each item's left border; the list is pulled left
+            by one gutter so the first column's border falls outside the clip. */}
+        <div className="overflow-hidden">
+          <ol className="-ml-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
+            {board.map((r, i) => (
+              <li key={r.userId} className="border-l border-turf-700 px-3">
+                <Link
+                  href={link({ team: r.userId })}
+                  className="group flex items-baseline gap-1.5 py-0.5 text-sm"
+                >
+                  <span className="w-4 text-right text-xs tabular-nums text-sage-400">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate font-bold group-hover:underline">{r.name}</span>
+                  <span className="font-bold tabular-nums text-gold-400">{r.allTime}</span>
+                  <span className="w-5 text-xs tabular-nums text-sage-400">({r.season})</span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </div>
       </div>
 
       <div className="grid gap-3 md:grid-cols-2">

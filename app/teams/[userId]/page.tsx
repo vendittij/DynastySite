@@ -103,24 +103,34 @@ function Shelf({ seasons, bestFinish }: { seasons: TeamSeason[]; bestFinish: num
   return <div className="flex flex-wrap items-center gap-2">{items}</div>;
 }
 
-function StatStrip({ c, trades }: { c: CareerStats; trades: { total: number; season: string; thisSeason: number } }) {
-  const cells: [string, string, string?][] = [
+function StatStrip({ c, trades }: {
+  c: CareerStats;
+  trades: { total: number; season: string; thisSeason: number; href: string };
+}) {
+  const cells: [string, string, string?, string?][] = [
     ['All-time', `${c.wins}-${c.losses}${c.ties ? `-${c.ties}` : ''}`],
     ['Win %', `${c.winPct}`],
-    ['Trades', `${trades.total}`, `${trades.season}: ${trades.thisSeason}`],
+    ['Trades', `${trades.total}`, `${trades.season}: ${trades.thisSeason}`, trades.href],
     ['Points for', c.pf.toLocaleString('en-US', { maximumFractionDigits: 0 })],
     ['Playoffs', c.playoffApps ? `${c.playoffApps}× · ${c.playoffWins}-${c.playoffLosses}` : '—'],
     ['High week', c.highWeek.points.toFixed(1), `${c.highWeek.season} wk ${c.highWeek.week}`],
   ];
   return (
     <div className="card card-tight grid grid-cols-3 gap-y-3 sm:grid-cols-6">
-      {cells.map(([label, value, sub], i) => (
-        <div key={label} className={`px-3 ${i > 0 ? 'sm:border-l sm:border-turf-700' : ''}`}>
-          <div className="text-[0.65rem] uppercase tracking-[0.1em] text-sage-400">{label}</div>
-          <div className="font-display text-lg font-bold tabular-nums">{value}</div>
-          {sub && <div className="text-[0.65rem] text-sage-400">{sub}</div>}
-        </div>
-      ))}
+      {cells.map(([label, value, sub, href], i) => {
+        const body = (
+          <>
+            <div className="text-[0.65rem] uppercase tracking-[0.1em] text-sage-400">{label}</div>
+            <div className="font-display text-lg font-bold tabular-nums">{value}</div>
+            {sub && <div className="text-[0.65rem] text-sage-400">{sub}</div>}
+          </>
+        );
+        return (
+          <div key={label} className={`px-3 ${i > 0 ? 'sm:border-l sm:border-turf-700' : ''}`}>
+            {href ? <Link href={href} className="block hover:text-gold-400">{body}</Link> : body}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -303,6 +313,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
             total: trades.length,
             season: current.season,
             thisSeason: trades.filter((t) => t.season === current.season).length,
+            href: `/trades?team=${userId}`,
           }}
         />
       </header>
@@ -388,7 +399,11 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
 
           {trades.length > 0 && (
             <div>
-              <h2 className="section-title">Trade history ({trades.length})</h2>
+              <h2 className="section-title">
+                <Link href={`/trades?team=${userId}`} className="hover:text-gold-400 hover:underline">
+                  Trade history ({trades.length})
+                </Link>
+              </h2>
               <div className="scroll-y-quiet grid gap-2 sm:grid-cols-2">
                 {trades.map((t) => (
                   <div key={t.id} className="card text-xs">

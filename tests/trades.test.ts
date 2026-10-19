@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { normalizeTrades, filterTrades, sideSummary, pickKey, type SeasonTrades } from '@/lib/trades';
+import { normalizeTrades, filterTrades, sideSummary, pickKey, tradeLeaderboard, type SeasonTrades } from '@/lib/trades';
 import { playerInfo } from '@/lib/players';
 
 const fx = (n: string) => JSON.parse(readFileSync(`tests/fixtures/${n}.json`, 'utf8'));
@@ -126,5 +126,34 @@ describe('sideSummary', () => {
     const barePick = bare.sides.find((s) => s.rosterId === 1)!
       .picks.find((p) => p.season === '2027' && p.round === 2)!;
     expect(barePick.selectedId).toBeUndefined();
+  });
+});
+
+describe('tradeLeaderboard', () => {
+  const trades = normalizeTrades(seasons);
+  const owners = [...new Map(
+    trades.flatMap((t) => t.sides).map((s) => [s.userId, { userId: s.userId, name: s.name }]),
+  ).values()];
+
+  it('counts each trade once per owner, so totals match the trade sides', () => {
+    const rows = tradeLeaderboard(trades, owners, '2026');
+    const sideTotal = trades.reduce((n, t) => n + t.sides.length, 0);
+    expect(rows.reduce((n, r) => n + r.allTime, 0)).toBe(sideTotal);
+  });
+
+  it('keeps the current season as a subset of all-time, and sorts by all-time', () => {
+    const rows = tradeLeaderboard(trades, owners, '2026');
+    for (const r of rows) expect(r.season).toBeLessThanOrEqual(r.allTime);
+    for (let i = 1; i < rows.length; i++) {
+      expect(rows[i - 1].allTime).toBeGreaterThanOrEqual(rows[i].allTime);
+    }
+  });
+
+  it('lists owners with no trades at zero rather than dropping them', () => {
+    const ghost = { userId: 'nobody', name: 'Ghost' };
+    const rows = tradeLeaderboard(trades, [...owners, ghost], '2026');
+    expect(rows.find((r) => r.userId === 'nobody')).toEqual({
+      userId: 'nobody', name: 'Ghost', season: 0, allTime: 0,
+    });
   });
 });

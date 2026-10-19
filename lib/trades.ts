@@ -147,3 +147,36 @@ export function sideSummary(s: TradeSide): string {
   if (parts.length === 0) return s.faabSent ? `nothing (sent $${s.faabSent} FAAB)` : '—';
   return parts.join(', ');
 }
+
+export interface TradeLeaderRow {
+  userId: string;
+  name: string;
+  /** Trades in the given season. */
+  season: number;
+  /** Trades across every season. */
+  allTime: number;
+}
+
+/**
+ * Every current owner with their trade counts, most all-time trades first.
+ * A trade counts once per owner involved. Owners with no trades stay in the
+ * list at zero so the table is complete. Names come from the current league.
+ */
+export function tradeLeaderboard(
+  trades: NormalizedTrade[],
+  owners: { userId: string; name: string }[],
+  season: string,
+): TradeLeaderRow[] {
+  const rows = new Map<string, TradeLeaderRow>(
+    owners.map((o) => [o.userId, { userId: o.userId, name: o.name, season: 0, allTime: 0 }]),
+  );
+  for (const t of trades) {
+    for (const s of t.sides) {
+      const row = rows.get(s.userId);
+      if (!row) continue;
+      row.allTime++;
+      if (t.season === season) row.season++;
+    }
+  }
+  return [...rows.values()].sort((a, b) => b.allTime - a.allTime || a.name.localeCompare(b.name));
+}
