@@ -219,12 +219,8 @@ export default async function Home() {
               Full order
             </Link>
           </div>
-          <ReorderGroup storageKey={`pickrace-${draft.targetSeason}`} as="div" className="stagger-fade grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {draft.order.map((p, i) => {
-              // Picks 1.01–1.05 step down in size from 1.08x; 1.06 onward are 1x.
-              // The independent `scale` property doesn't fight the hover lift's transform.
-              const tier = Math.max(0, 5 - i);
-              const size = tier ? { scale: 1 + tier * 0.016, position: 'relative' as const, zIndex: tier } : undefined;
+          <ReorderGroup storageKey={`pickrace-${draft.targetSeason}`} as="div" className="pickrace stagger-fade">
+            {draft.order.map((p) => {
               const ownerUserId = standings.find((t) => t.rosterId === p.ownerRosterId)?.userId;
               const content = (
                 <>
@@ -248,11 +244,11 @@ export default async function Home() {
               return (
                 <ReorderItem key={p.originalRosterId} id={String(p.originalRosterId)} as="div" className="grid grid-cols-1">
                   {ownerUserId ? (
-                    <Link href={`/teams/${ownerUserId}`} className="card card-hover text-sm" style={size}>
+                    <Link href={`/teams/${ownerUserId}`} className="card card-hover text-sm">
                       {content}
                     </Link>
                   ) : (
-                    <div className="card text-sm" style={size}>{content}</div>
+                    <div className="card text-sm">{content}</div>
                   )}
                 </ReorderItem>
               );

@@ -465,3 +465,36 @@ a { transition: color 0.15s ease; }
   transform-origin: left;
   transform: scaleX(var(--v, 0));
 }
+
+/* Pick race: picks 1.01-1.05 step down in size, 1.06+ share one base size.
+   One grid for all 12 cards (ReorderGroup needs a single container to slide
+   across rows), sized by DOM slot with :nth-child so the steps follow the slot,
+   not the team, while cards move. Gutters are item padding because the lg grid
+   has 70 tracks (top row 5 cards, bottom row 7) and track gaps would pile up.
+   `zoom` reflows layout (unlike transform), so scaled cards never overlap. */
+.pickrace { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin: -0.25rem; }
+.pickrace > * { padding: 0.25rem; grid-column: span 6; }
+.pickrace > :nth-child(1) { grid-column: span 12; }
+.pickrace > :nth-child(1) > .card { zoom: 1.15; }
+@media (min-width: 640px) {
+  .pickrace > :nth-child(1), .pickrace > :nth-child(2) { grid-column: span 6; }
+  .pickrace > :nth-child(n+3) { grid-column: span 4; }
+  .pickrace > :nth-child(n+9) { grid-column: span 3; }
+  .pickrace > :nth-child(1) > .card { zoom: 1.12; }
+  .pickrace > :nth-child(2) > .card { zoom: 1.08; }
+  .pickrace > :nth-child(3) > .card { zoom: 1.04; }
+}
+@media (min-width: 1024px) {
+  .pickrace { grid-template-columns: repeat(70, minmax(0, 1fr)); }
+  .pickrace > :nth-child(n+6) { grid-column: span 10; }
+  .pickrace > :nth-child(1) { grid-column: span 16; }
+  .pickrace > :nth-child(2) { grid-column: span 15; }
+  .pickrace > :nth-child(3) { grid-column: span 14; }
+  .pickrace > :nth-child(4) { grid-column: span 13; }
+  .pickrace > :nth-child(5) { grid-column: span 12; }
+  .pickrace > :nth-child(1) > .card { zoom: 1.2; }
+  .pickrace > :nth-child(2) > .card { zoom: 1.16; }
+  .pickrace > :nth-child(3) > .card { zoom: 1.12; }
+  .pickrace > :nth-child(4) > .card { zoom: 1.08; }
+  .pickrace > :nth-child(5) > .card { zoom: 1.04; }
+}
