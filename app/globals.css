@@ -498,3 +498,22 @@ a { transition: color 0.15s ease; }
   .pickrace > :nth-child(4) > .card { zoom: 1.08; }
   .pickrace > :nth-child(5) > .card { zoom: 1.04; }
 }
+
+/* Pick race entrance: the top five land in rank order (70ms apart), a beat,
+   then the bottom seven (45ms apart). Animates the inner card, not the item
+   wrapper, whose transform belongs to Reorder's layout animation. */
+@media (prefers-reduced-motion: no-preference) {
+  .pickrace > * > .card { animation: rise 0.45s ease-out backwards; }
+  .pickrace > :nth-child(1) > .card { animation-delay: 0ms; }
+  .pickrace > :nth-child(2) > .card { animation-delay: 70ms; }
+  .pickrace > :nth-child(3) > .card { animation-delay: 140ms; }
+  .pickrace > :nth-child(4) > .card { animation-delay: 210ms; }
+  .pickrace > :nth-child(5) > .card { animation-delay: 280ms; }
+  .pickrace > :nth-child(6) > .card { animation-delay: 380ms; }
+  .pickrace > :nth-child(7) > .card { animation-delay: 425ms; }
+  .pickrace > :nth-child(8) > .card { animation-delay: 470ms; }
+  .pickrace > :nth-child(9) > .card { animation-delay: 515ms; }
+  .pickrace > :nth-child(10) > .card { animation-delay: 560ms; }
+  .pickrace > :nth-child(11) > .card { animation-delay: 605ms; }
+  .pickrace > :nth-child(12) > .card { animation-delay: 650ms; }
+}
