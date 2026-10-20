@@ -24,6 +24,10 @@ import { motion } from 'motion/react';
 import { priorOrder, readOrder, writeOrder } from '@/lib/reorder';
 
 const SPRING = { type: 'spring', stiffness: 170, damping: 26, mass: 1 } as const;
+// Each slot starts its slide a little after the one above, so a reshuffle
+// cascades instead of every row moving at once (capped to keep the tail short).
+const STAGGER_S = 0.035;
+const STAGGER_MAX = 11;
 // Long enough to read "who moved", short enough not to hold the page hostage.
 const START_DELAY_MS = 350;
 
@@ -100,11 +104,12 @@ export function ReorderGroup({
 
 function MotionItem({ id, as = 'tr', className, children, dep }: ItemProps & { dep?: number }) {
   const Comp = itemTags[as];
+  const slot = useContext(PositionContext);
   return (
     <Comp
       layout="position"
       layoutDependency={dep ?? 0}
-      transition={SPRING}
+      transition={{ ...SPRING, delay: Math.min(slot, STAGGER_MAX) * STAGGER_S }}
       className={className}
       data-reorder-id={id}
     >

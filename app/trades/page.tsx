@@ -82,7 +82,7 @@ export default async function Trades({
             by one gutter so the first column's border falls outside the clip. */}
         <div className="overflow-hidden">
           <ReorderGroup storageKey="trades-leaderboard" as="ol" className="-ml-3 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-            {board.map((r) => (
+            {board.map((r, i) => (
               <ReorderItem key={r.userId} id={r.userId} as="li" className="border-l border-turf-700 px-3">
                 <Link
                   href={link({ team: r.userId })}
@@ -93,7 +93,7 @@ export default async function Trades({
                   <span className="font-bold tabular-nums text-gold-400">{r.allTime}</span>
                   <span className="w-5 text-xs tabular-nums text-sage-400">({r.season})</span>
                 </Link>
-                <div className="meter" style={{ '--v': r.allTime / maxTrades } as CSSProperties} />
+                <div className="meter" style={{ '--v': r.allTime / maxTrades, '--i': i } as CSSProperties} />
               </ReorderItem>
             ))}
           </ReorderGroup>

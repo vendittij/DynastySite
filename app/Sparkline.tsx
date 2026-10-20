@@ -48,6 +48,7 @@ export default function Sparkline({
   width = 110,
   height = 26,
   label,
+  delay = 0,
 }: {
   values: number[];
   /** Per-game "2025 · Wk 7" labels, parallel to values. */
@@ -55,6 +56,8 @@ export default function Sparkline({
   width?: number;
   height?: number;
   label?: string;
+  /** Seconds to hold before drawing in, so a column of them cascades. */
+  delay?: number;
 }) {
   const [active, setActive] = useState<number | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -157,7 +160,7 @@ export default function Sparkline({
           initial={{ opacity: 0 }}
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
-          transition={reduceMotion ? { duration: 0 } : { duration: 0.5, delay: 0.3 }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.5, delay: delay + 0.3 }}
         />
         {/* Draws in left to right the first time it scrolls into view. The
             opacity ramp hides the round cap's dot at pathLength 0. */}
@@ -171,7 +174,7 @@ export default function Sparkline({
           initial={{ pathLength: 0, opacity: 0 }}
           whileInView={{ pathLength: 1, opacity: 1 }}
           viewport={{ once: true }}
-          transition={reduceMotion ? { duration: 0 } : { pathLength: { duration: 0.7, ease: 'easeOut' }, opacity: { duration: 0.1 } }}
+          transition={reduceMotion ? { duration: 0 } : { pathLength: { duration: 0.7, ease: 'easeOut', delay }, opacity: { duration: 0.1, delay } }}
         />
         {active !== null && (
           <line x1={dotX} x2={dotX} y1={pad / 2} y2={baseline} stroke="#93a690" strokeWidth={1} strokeDasharray="2 2" />

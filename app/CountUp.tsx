@@ -9,7 +9,7 @@ import { animate, useInView, useReducedMotion } from 'motion/react';
 const fmt = (n: number, decimals: number) =>
   n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 
-export default function CountUp({ value, decimals = 0 }: { value: number; decimals?: number }) {
+export default function CountUp({ value, decimals = 0, delay = 0 }: { value: number; decimals?: number; delay?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, { once: true });
   const reduceMotion = useReducedMotion();
@@ -19,6 +19,7 @@ export default function CountUp({ value, decimals = 0 }: { value: number; decima
     if (!inView || reduceMotion || !el) return;
     const controls = animate(0, value, {
       duration: 0.9,
+      delay,
       ease: 'easeOut',
       onUpdate: (v) => {
         el.textContent = fmt(v, decimals);
@@ -28,7 +29,7 @@ export default function CountUp({ value, decimals = 0 }: { value: number; decima
       },
     });
     return () => controls.stop();
-  }, [inView, reduceMotion, value, decimals]);
+  }, [inView, reduceMotion, value, decimals, delay]);
 
   return <span ref={ref}>{fmt(value, decimals)}</span>;
 }

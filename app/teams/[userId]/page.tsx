@@ -113,9 +113,9 @@ function StatStrip({ c, trades }: {
     ['All-time', `${c.wins}-${c.losses}${c.ties ? `-${c.ties}` : ''}`],
     ['Win %', `${c.winPct}`],
     ['Trades', <CountUp key="t" value={trades.total} />, `${trades.season}: ${trades.thisSeason}`, trades.href],
-    ['Points for', <CountUp key="p" value={Math.round(c.pf)} />],
+    ['Points for', <CountUp key="p" value={Math.round(c.pf)} delay={0.12} />],
     ['Playoffs', c.playoffApps ? `${c.playoffApps}× · ${c.playoffWins}-${c.playoffLosses}` : '—'],
-    ['High week', <CountUp key="h" value={c.highWeek.points} decimals={1} />, `${c.highWeek.season} wk ${c.highWeek.week}`],
+    ['High week', <CountUp key="h" value={c.highWeek.points} decimals={1} delay={0.24} />, `${c.highWeek.season} wk ${c.highWeek.week}`],
   ];
   return (
     <div className="card card-tight grid grid-cols-3 gap-y-3 sm:grid-cols-6">

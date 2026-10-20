@@ -453,7 +453,7 @@ a { transition: color 0.15s ease; }
   .menu-pop { animation: menu-pop 0.12s ease-out; }
 
   @keyframes meter-grow { from { transform: scaleX(0); } }
-  .meter { animation: meter-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s backwards; }
+  .meter { animation: meter-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) calc(0.15s + var(--i, 0) * 45ms) backwards; }
 }
 
 /* Thin brass bar under a ranked row, scaled to --v (0-1) of the leader. */
@@ -516,4 +516,16 @@ a { transition: color 0.15s ease; }
   .pickrace > :nth-child(10) > .card { animation-delay: 560ms; }
   .pickrace > :nth-child(11) > .card { animation-delay: 605ms; }
   .pickrace > :nth-child(12) > .card { animation-delay: 650ms; }
+}
+
+/* Mobile menu: items fade in one after another behind the panel's pop. */
+@media (prefers-reduced-motion: no-preference) {
+  .menu-pop > * { animation: fade-in 0.15s ease-out backwards; }
+  .menu-pop > :nth-child(1) { animation-delay: 30ms; }
+  .menu-pop > :nth-child(2) { animation-delay: 55ms; }
+  .menu-pop > :nth-child(3) { animation-delay: 80ms; }
+  .menu-pop > :nth-child(4) { animation-delay: 105ms; }
+  .menu-pop > :nth-child(5) { animation-delay: 130ms; }
+  .menu-pop > :nth-child(6) { animation-delay: 155ms; }
+  .menu-pop > :nth-child(n+7) { animation-delay: 180ms; }
 }
