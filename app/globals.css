@@ -260,6 +260,16 @@ a { transition: color 0.15s ease; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .disclosure summary::after { transition: transform 0.15s ease, color 0.15s ease; }
+  /* Height + fade on open/close. Browsers without ::details-content (or
+     interpolate-size) just snap, as before. */
+  .disclosure { interpolate-size: allow-keywords; }
+  .disclosure::details-content {
+    block-size: 0;
+    opacity: 0;
+    overflow: clip;
+    transition: block-size 0.2s ease, opacity 0.2s ease, content-visibility 0.2s allow-discrete;
+  }
+  .disclosure[open]::details-content { block-size: auto; opacity: 1; }
 }
 
 /* Hardware chips: engraved year plates on the team trophy shelf. Gradient
@@ -420,3 +430,38 @@ a { transition: color 0.15s ease; }
 /* Reordering rows slide over each other: give them the card's fill so a moving
    row hides the one it crosses. :where keeps this below .tr-link:hover. */
 :where(.stat-table) tr[data-reorder-id] { background-color: var(--color-turf-800); }
+
+/* First-view entrances. Pure CSS so the server HTML is already final and
+   nothing is hidden before hydration; `backwards` fill means no transform
+   lingers afterwards to fight hover lifts. Children past the 8th share a delay.
+   .stagger-fade is opacity-only for table rows and Reorder wrappers (a CSS
+   transform would fight motion's layout transform / misbehave on <tr>). */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+  @keyframes fade-in { from { opacity: 0; } }
+  .stagger > * { animation: rise 0.4s ease-out backwards; }
+  .stagger-fade > * { animation: fade-in 0.4s ease-out backwards; }
+  .stagger > :nth-child(2), .stagger-fade > :nth-child(2) { animation-delay: 40ms; }
+  .stagger > :nth-child(3), .stagger-fade > :nth-child(3) { animation-delay: 80ms; }
+  .stagger > :nth-child(4), .stagger-fade > :nth-child(4) { animation-delay: 120ms; }
+  .stagger > :nth-child(5), .stagger-fade > :nth-child(5) { animation-delay: 160ms; }
+  .stagger > :nth-child(6), .stagger-fade > :nth-child(6) { animation-delay: 200ms; }
+  .stagger > :nth-child(7), .stagger-fade > :nth-child(7) { animation-delay: 240ms; }
+  .stagger > :nth-child(n+8), .stagger-fade > :nth-child(n+8) { animation-delay: 280ms; }
+
+  @keyframes menu-pop { from { opacity: 0; transform: translateY(-4px); } }
+  .menu-pop { animation: menu-pop 0.12s ease-out; }
+
+  @keyframes meter-grow { from { transform: scaleX(0); } }
+  .meter { animation: meter-grow 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s backwards; }
+}
+
+/* Thin brass bar under a ranked row, scaled to --v (0-1) of the leader. */
+.meter {
+  height: 2px;
+  margin-top: 2px;
+  background: var(--color-brass-lo);
+  opacity: 0.7;
+  transform-origin: left;
+  transform: scaleX(var(--v, 0));
+}

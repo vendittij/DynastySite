@@ -151,14 +151,27 @@ export default function Sparkline({
         onKeyDown={onKeyDown}
       >
         <title>{ariaLabel}</title>
-        <path d={areaPath} fill="rgba(233, 189, 94, 0.10)" />
-        <path
+        <motion.path
+          d={areaPath}
+          fill="rgba(233, 189, 94, 0.10)"
+          initial={{ opacity: 0 }}
+          whileInView={{ opacity: 1 }}
+          viewport={{ once: true }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 0.5, delay: 0.3 }}
+        />
+        {/* Draws in left to right the first time it scrolls into view. The
+            opacity ramp hides the round cap's dot at pathLength 0. */}
+        <motion.path
           d={linePath}
           stroke="#e9bd5e"
           strokeWidth={2}
           fill="none"
           strokeLinejoin="round"
           strokeLinecap="round"
+          initial={{ pathLength: 0, opacity: 0 }}
+          whileInView={{ pathLength: 1, opacity: 1 }}
+          viewport={{ once: true }}
+          transition={reduceMotion ? { duration: 0 } : { pathLength: { duration: 0.7, ease: 'easeOut' }, opacity: { duration: 0.1 } }}
         />
         {active !== null && (
           <line x1={dotX} x2={dotX} y1={pad / 2} y2={baseline} stroke="#93a690" strokeWidth={1} strokeDasharray="2 2" />

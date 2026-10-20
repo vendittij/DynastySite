@@ -82,7 +82,7 @@ export default function NavLinks() {
         {open && (
           <div
             role="menu"
-            className="absolute left-0 z-50 mt-2 min-w-[11rem] rounded-[6px] border border-turf-600 bg-turf-800 p-2"
+            className="menu-pop absolute left-0 z-50 mt-2 min-w-[11rem] rounded-[6px] border border-turf-600 bg-turf-800 p-2"
           >
             {NAV.map(([href, label]) => (
               <Link

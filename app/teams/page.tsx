@@ -70,7 +70,7 @@ export default async function Teams() {
       {divisions.map((d) => (
         <section key={d}>
           <h2 className="section-title">{divisionName(d)}</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="stagger grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {standings.filter((t) => t.division === d).map((t) => {
               const c = career.get(t.userId);
               const isChamp = t.userId === champUserId;

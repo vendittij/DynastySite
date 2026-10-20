@@ -56,7 +56,7 @@ export default async function Records() {
   return (
     <div className="space-y-4">
       <h1 className="section-title">Record book</h1>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="stagger grid gap-4 md:grid-cols-2">
         <GameTable title="Highest single week" rows={book.highWeek} value={(g) => g.points.toFixed(2)} />
         <GameTable title="Lowest single week" rows={book.lowWeek} value={(g) => g.points.toFixed(2)} />
         <GameTable title="Biggest blowouts" rows={book.blowouts} value={(g) => `+${g.margin!.toFixed(2)}`} />

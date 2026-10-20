@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import Link from 'next/link';
 import { getAllSeasonInputs, getTrades } from '@/lib/data';
 import { filterTrades, tradeLeaderboard } from '@/lib/trades';
@@ -29,6 +30,7 @@ export default async function Trades({
   // Leaderboard ignores the season/team/player filters on purpose: it answers
   // "who trades most" across the whole league.
   const board = tradeLeaderboard(all, owners, current.season);
+  const maxTrades = Math.max(1, ...board.map((r) => r.allTime));
 
   const link = (params: { season?: string; team?: string; player?: string }) => {
     const q = new URLSearchParams();
@@ -91,6 +93,7 @@ export default async function Trades({
                   <span className="font-bold tabular-nums text-gold-400">{r.allTime}</span>
                   <span className="w-5 text-xs tabular-nums text-sage-400">({r.season})</span>
                 </Link>
+                <div className="meter" style={{ '--v': r.allTime / maxTrades } as CSSProperties} />
               </ReorderItem>
             ))}
           </ReorderGroup>

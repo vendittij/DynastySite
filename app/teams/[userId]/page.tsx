@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getRosters, getUsers, getTradedPicks, getLosersBracket, REVAL } from '@/lib/sleeper/client';
@@ -9,6 +10,7 @@ import { filterTrades, sideSummary } from '@/lib/trades';
 import { buildStandings, teamName } from '@/lib/standings';
 import { playerInfo } from '@/lib/players';
 import { TrophyIcon, ToiletIcon } from '@/app/icons';
+import CountUp from '@/app/CountUp';
 
 export const revalidate = 300;
 
@@ -107,13 +109,13 @@ function StatStrip({ c, trades }: {
   c: CareerStats;
   trades: { total: number; season: string; thisSeason: number; href: string };
 }) {
-  const cells: [string, string, string?, string?][] = [
+  const cells: [string, ReactNode, string?, string?][] = [
     ['All-time', `${c.wins}-${c.losses}${c.ties ? `-${c.ties}` : ''}`],
     ['Win %', `${c.winPct}`],
-    ['Trades', `${trades.total}`, `${trades.season}: ${trades.thisSeason}`, trades.href],
-    ['Points for', c.pf.toLocaleString('en-US', { maximumFractionDigits: 0 })],
+    ['Trades', <CountUp key="t" value={trades.total} />, `${trades.season}: ${trades.thisSeason}`, trades.href],
+    ['Points for', <CountUp key="p" value={Math.round(c.pf)} />],
     ['Playoffs', c.playoffApps ? `${c.playoffApps}× · ${c.playoffWins}-${c.playoffLosses}` : '—'],
-    ['High week', c.highWeek.points.toFixed(1), `${c.highWeek.season} wk ${c.highWeek.week}`],
+    ['High week', <CountUp key="h" value={c.highWeek.points} decimals={1} />, `${c.highWeek.season} wk ${c.highWeek.week}`],
   ];
   return (
     <div className="card card-tight grid grid-cols-3 gap-y-3 sm:grid-cols-6">
@@ -427,7 +429,7 @@ export default async function TeamPage({ params }: { params: Promise<{ userId: s
             <div className="card">
               <h2 className="section-title">Ring of honor</h2>
               <table className="stat-table">
-                <tbody>
+                <tbody className="stagger-fade">
                   {legends.map((l, i) => {
                     const p = playerInfo(l.playerId);
                     return (

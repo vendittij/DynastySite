@@ -219,7 +219,7 @@ export default async function Home() {
               Full order
             </Link>
           </div>
-          <ReorderGroup storageKey={`pickrace-${draft.targetSeason}`} as="div" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+          <ReorderGroup storageKey={`pickrace-${draft.targetSeason}`} as="div" className="stagger-fade grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {draft.order.map((p) => {
               const ownerUserId = standings.find((t) => t.rosterId === p.ownerRosterId)?.userId;
               const content = (
