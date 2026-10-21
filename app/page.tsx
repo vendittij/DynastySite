@@ -162,7 +162,7 @@ export default async function Home() {
                   <ReorderGroup storageKey={`standings-${league.season}-div${d}`} as="tbody">
                     {standings.filter((t) => t.division === d).map((t) => (
                       <ReorderItem key={t.rosterId} id={String(t.rosterId)} as="tr" className="tr-link">
-                        <td>
+                        <td className="[overflow-wrap:anywhere]">
                           <Link href={`/teams/${t.userId}`} className="row-anchor">
                             {seeds.includes(t.rosterId) ? '★ ' : ''}{t.name}
                           </Link>
