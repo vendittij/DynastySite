@@ -19,7 +19,7 @@ const plex = IBM_Plex_Sans({
 });
 
 export const metadata: Metadata = {
-  title: { default: 'Smalbany Dynasty', template: '%s · Smalbany Dynasty' },
+  title: { default: 'The Boys Dynasty', template: '%s · The Boys Dynasty' },
   description: '12-team superflex dynasty league — history, draft order, trades, records',
 };
 
@@ -33,10 +33,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div className="crest">S</div>
               <span className="flex flex-col">
                 <span className="brass-text font-display text-2xl font-bold uppercase tracking-[0.08em]">
-                  Smalbany Dynasty
+                  The Boys Dynasty
                 </span>
                 <span className="text-[10px] tracking-[0.22em] text-sage-400">
-                  EST. 2022 · 12-TEAM SUPERFLEX
+                  EST. 2026 · 12-TEAM SUPERFLEX
                 </span>
               </span>
             </Link>
