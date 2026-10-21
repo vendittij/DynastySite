@@ -192,12 +192,14 @@ export default async function Home() {
             </Link>
           </div>
           {/* On lg the list is absolutely positioned so it can't grow the grid row —
-              the standings column alone sets the height. No scrolling: the few cards
-              shown are spaced out (justify-between) to uniformly fill that height. */}
+              the standings column alone sets the height. The list is a wrapping column
+              with a fixed gap: cards that don't fully fit wrap into a second column
+              that overflow-hidden clips, so only whole cards show, however many lines
+              each trade takes. Mobile just stacks the latest 4. */}
           <div className="relative min-h-0 flex-1">
-            <div className="space-y-2 lg:absolute lg:inset-0 lg:flex lg:flex-col lg:justify-between lg:space-y-0 lg:gap-2 lg:overflow-hidden">
-              {trades.slice(0, 4).map((t) => (
-                <div key={t.id} className="card-quiet card-tight text-xs">
+            <div className="space-y-2 lg:absolute lg:inset-0 lg:flex lg:flex-col lg:flex-wrap lg:content-start lg:space-y-0 lg:gap-2 lg:overflow-hidden">
+              {trades.slice(0, 10).map((t, i) => (
+                <div key={t.id} className={`card-quiet card-tight text-xs lg:w-full lg:flex-none${i >= 4 ? ' max-lg:hidden' : ''}`}>
                   {t.sides.map((s) => (
                     <div key={s.rosterId}>
                       <span className="text-gold-400">{s.name}</span> gets {sideSummary(s)}
