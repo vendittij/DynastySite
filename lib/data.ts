@@ -13,7 +13,7 @@ import { teamOptimal, pairings, projectSeason, type SeasonLine } from '@/lib/pro
 import { draftOrder, targetDraftSeason, type DraftOrderTeam } from '@/lib/draft-order';
 import { draftRecords, type DraftedPickRecord } from '@/lib/draft-history';
 
-export const ANCHOR_LEAGUE_ID = '1334414791476801536';
+export const ANCHOR_LEAGUE_ID = '1372689660504977408';
 const REGULAR_SEASON_WEEKS = 14;
 
 /**
