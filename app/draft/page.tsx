@@ -89,7 +89,7 @@ export default async function Draft() {
               </h3>
               <ul className="space-y-1 text-sm">
                 {m.picks.map((p) => (
-                  <li key={p.code} className="tabular-nums">
+                  <li key={p.code} className={`tabular-nums${p.via ? ' font-medium text-gold-400' : ''}`}>
                     {p.code}
                   </li>
                 ))}
