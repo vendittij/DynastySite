@@ -62,7 +62,6 @@ export default function DraftBoard({ model }: { model: BoardModel }) {
                 title={`Pick ${p.code}: ${p.ownerUser}${p.via ? ` (from ${p.via})` : ''}`}
               >
                 <div className="dboard-top">
-                  <span className="dboard-team">{slot.team}</span>
                   <span className="dboard-no">{p.code}</span>
                 </div>
                 <div className="dboard-owner">{p.ownerUser}</div>

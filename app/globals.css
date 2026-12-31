@@ -535,9 +535,9 @@ a { transition: color 0.15s ease; }
    The grid scrolls inside its own card. Heights stay natural. */
 .dboard {
   display: grid;
-  grid-template-columns: repeat(12, minmax(158px, 1fr));
+  grid-template-columns: repeat(12, minmax(0, 1fr));
   gap: 6px;
-  min-width: 1960px;
+  min-width: 1040px; /* all 12 columns fit at desktop widths; narrower screens scroll inside the card */
 }
 .dboard-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .dboard-chip {
@@ -588,37 +588,36 @@ a { transition: color 0.15s ease; }
   flex-direction: column;
   min-width: 0;
   min-height: 66px;
-  padding: 7px 9px;
+  padding: 7px 6px;
   overflow: hidden;
   border-radius: 6px;
   background: var(--c);
   color: var(--color-turf-950);
 }
 .dboard-card.is-traded { outline: 2px solid #fff; outline-offset: -2px; }
-.dboard-card.is-dim { opacity: 0.16; }
+.dboard-card.is-dim { opacity: 0.3; }
 @media (prefers-reduced-motion: no-preference) {
   .dboard-card { transition: opacity 0.15s ease; }
 }
-.dboard-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.75rem; font-weight: 500; }
-.dboard-team { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dboard-no { flex: none; margin-left: 6px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.dboard-top { display: flex; justify-content: flex-end; font-size: 0.75rem; font-weight: 500; }
+.dboard-no { flex: none; opacity: 0.8; font-variant-numeric: tabular-nums; }
 .dboard-owner {
   margin-top: 1px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--font-display);
-  font-size: 1.2rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  line-height: 1.1;
+  line-height: 1.2;
 }
 .dboard-meta { margin-top: 1px; opacity: 0.75; font-size: 0.6875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dboard-via {
   display: flex;
   gap: 5px;
   align-items: center;
-  margin: 6px -9px -7px;
-  padding: 2px 8px;
+  margin: 6px -6px -7px;
+  padding: 2px 6px;
   background: rgba(10, 17, 13, 0.85);
   color: #fff;
   font-size: 0.6875rem;

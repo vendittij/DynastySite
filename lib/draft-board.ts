@@ -3,8 +3,8 @@ import { winBucket } from '@/lib/draft-order';
 
 /** One color per team, assigned by roster id so a team keeps its color as the order moves. */
 export const BOARD_PALETTE = [
-  '#ff5d73', '#ffa927', '#f2d84b', '#8be04e', '#3fe0b5', '#4cc4f4',
-  '#6f8cff', '#b48cff', '#e57bff', '#ff9ec7', '#c4a484', '#aab4c4',
+  '#9c8b4f', '#6f9a7a', '#b07d52', '#6f8bab', '#9a6f86', '#8fb0a0',
+  '#c9aa62', '#5f8f8c', '#a88f70', '#7f78a3', '#b5b09a', '#7b8895',
 ];
 
 /** "0–2", "3–5", "6–8", "9–10": the win bucket a record falls in. */
@@ -17,7 +17,7 @@ export interface BoardSlot {
   /** Sleeper username of the slot's original owner. */
   owner: string;
   record: string;
-  /** "bucket 3–5" for picks 1-8 (decided by bucket), "playoff" after. */
+  /** "3–5" for picks 1-8 (decided by bucket), "playoff" after. */
   mark: string;
 }
 
@@ -58,7 +58,7 @@ export function boardModel(board: DraftPickView[][]): BoardModel {
     team: p.originalName,
     owner: p.originalOwner,
     record: `${p.wins}-${p.losses}`,
-    mark: p.pick <= 8 ? `bucket ${bucketLabel(p.wins)}` : 'playoff',
+    mark: p.pick <= 8 ? bucketLabel(p.wins) : 'playoff',
   }));
 
   const rows: BoardPick[][] = board.map((round, r) =>

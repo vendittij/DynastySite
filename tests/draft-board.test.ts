@@ -44,8 +44,8 @@ describe('boardModel', () => {
   });
 
   it('marks picks 1-8 with their bucket and the rest "playoff"', () => {
-    expect(m.slots[0].mark).toBe('bucket 0–2');
-    expect(m.slots[7].mark).toBe('bucket 9–10'); // pick 8: bucket still decides it
+    expect(m.slots[0].mark).toBe('0–2');
+    expect(m.slots[7].mark).toBe('9–10'); // pick 8: bucket still decides it
     expect(m.slots[8].mark).toBe('playoff');
   });
 
