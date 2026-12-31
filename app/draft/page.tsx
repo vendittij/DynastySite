@@ -75,7 +75,8 @@ export default async function Draft() {
 
       <section>
         <h2 className="section-title">Picks by team</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <div className="overflow-x-auto">
+        <div className="grid min-w-[1040px] grid-cols-12 gap-1.5">
           {model.managers.map((m) => (
             <div key={m.rosterId} className="card card-tight">
               <h3 className="mb-2 flex items-baseline justify-between gap-2 border-b border-turf-700 pb-2 text-sm font-medium">
@@ -88,14 +89,14 @@ export default async function Draft() {
               </h3>
               <ul className="space-y-1 text-sm">
                 {m.picks.map((p) => (
-                  <li key={p.code} className="flex items-baseline justify-between gap-2 tabular-nums">
+                  <li key={p.code} className="tabular-nums">
                     <span className={p.via ? 'font-medium text-gold-400' : ''}>{p.code}</span>
-                    {p.via && <span className="truncate text-xs text-sage-400">via {p.via}</span>}
                   </li>
                 ))}
               </ul>
             </div>
           ))}
+        </div>
         </div>
       </section>
 
