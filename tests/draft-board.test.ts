@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boardModel, bucketLabel } from '@/lib/draft-board';
+import { boardModel, bucketLabel, BOARD_PALETTE } from '@/lib/draft-board';
 import type { DraftPickView } from '@/lib/data';
 
 /** Slot i (1-12) is original roster 100+i, owner "u<i>"; wins fall as the pick number rises. */
@@ -70,6 +70,12 @@ describe('boardModel', () => {
     expect(m.managers.map((x) => x.name).slice(0, 3)).toEqual(['u12', 'u1', 'u10']);
     expect(m.managers.at(-1)!.name).toBe('u6'); // traded away its round 1 pick
     expect(m.managers.at(-1)!.count).toBe(3);
+  });
+
+  it('gives every team its own color, kept when the slot order changes', () => {
+    expect(new Set(Object.values(m.colors)).size).toBe(12);
+    expect(Object.values(m.colors).every((c) => BOARD_PALETTE.includes(c))).toBe(true);
+    expect(boardModel(board.map((r) => [...r].reverse())).colors).toEqual(m.colors);
   });
 
 });

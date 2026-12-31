@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import type { BoardModel } from '@/lib/draft-board';
+
+const tint = (c: string) => ({ '--c': c }) as CSSProperties;
 
 /** 12 slot columns x 4 round rows. Click a team's circle to highlight the picks it holds. */
 export default function DraftBoard({ model }: { model: BoardModel }) {
@@ -16,6 +18,7 @@ export default function DraftBoard({ model }: { model: BoardModel }) {
             <button
               type="button"
               className="dboard-av"
+              style={tint(model.colors[s.rosterId])}
               aria-pressed={team === s.rosterId}
               aria-label={`Highlight ${s.owner}'s picks (${counts.get(s.rosterId) ?? 0})`}
               title={`${s.team}: ${counts.get(s.rosterId) ?? 0} picks`}
@@ -34,9 +37,13 @@ export default function DraftBoard({ model }: { model: BoardModel }) {
             <div
               key={p.code}
               className={`dboard-card${p.via ? ' is-traded' : ''}${sel ? ' is-sel' : ''}${team !== null && !sel ? ' is-dim' : ''}`}
+              style={tint(model.colors[p.ownerRosterId])}
               title={`Pick ${p.code}: ${p.ownerUser}${p.via ? ` (from ${p.via})` : ''}`}
             >
-              <div className="dboard-top">{p.code}</div>
+              <div className="dboard-top">
+                <span className="dboard-badge">{p.ownerUser.slice(0, 2).toUpperCase()}</span>
+                {p.code}
+              </div>
               <div className="dboard-owner">{p.ownerUser}</div>
               <div className="dboard-meta">{slot.record} · {slot.mark}</div>
               {p.via && (
