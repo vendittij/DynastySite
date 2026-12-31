@@ -68,7 +68,7 @@ export default async function Draft() {
       <section className="space-y-3">
         <h2 className="section-title">Full board</h2>
         <p className="text-xs text-sage-400">
-          Select a team&apos;s circle to highlight its picks. Gold names were traded.
+          Badge and edge show who holds each pick. A &ldquo;via&rdquo; strip marks traded picks.
         </p>
         <DraftBoard model={model} />
       </section>
@@ -90,7 +90,7 @@ export default async function Draft() {
               <ul className="space-y-1 text-sm">
                 {m.picks.map((p) => (
                   <li key={p.code} className="tabular-nums">
-                    <span className={p.via ? 'font-medium text-gold-400' : ''}>{p.code}</span>
+                    {p.code}
                   </li>
                 ))}
               </ul>

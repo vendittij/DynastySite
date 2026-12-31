@@ -531,7 +531,7 @@ a { transition: color 0.15s ease; }
 }
 
 /* Draft board: 12 slot columns x 4 round rows. Cards are neutral; a traded card carries
-   gold text and a "via" strip. Selecting a team's circle dims every other card.
+   a "via" strip.
    The grid scrolls inside its own card. Heights stay natural. */
 .dboard {
   display: grid;
@@ -562,11 +562,7 @@ a { transition: color 0.15s ease; }
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 700;
-  cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.dboard-av[aria-pressed="true"] { background: var(--color-gold-400); border-color: var(--color-gold-400); color: var(--color-turf-950); }
-.dboard-av:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 2px; }
 .dboard-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dboard-rec { color: var(--color-sage-400); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
@@ -580,11 +576,6 @@ a { transition: color 0.15s ease; }
   border-left: 3px solid var(--c);
   border-radius: 6px;
   background: var(--color-turf-700);
-}
-.dboard-card.is-sel { outline: 1.5px solid var(--color-gold-400); outline-offset: -1.5px; }
-.dboard-card.is-dim { opacity: 0.3; }
-@media (prefers-reduced-motion: no-preference) {
-  .dboard-card { transition: opacity 0.15s ease; }
 }
 .dboard-top { display: flex; justify-content: space-between; align-items: center; color: var(--color-sage-400); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .dboard-badge {
@@ -607,7 +598,6 @@ a { transition: color 0.15s ease; }
   font-weight: 700;
   line-height: 1.2;
 }
-.is-traded .dboard-owner { color: var(--color-gold-400); }
 .dboard-meta { color: var(--color-sage-400); font-size: 0.6875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dboard-via {
   display: flex;

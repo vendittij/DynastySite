@@ -1,13 +1,10 @@
-'use client';
-
-import { useState, type CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import type { BoardModel } from '@/lib/draft-board';
 
 const tint = (c: string) => ({ '--c': c }) as CSSProperties;
 
-/** 12 slot columns x 4 round rows. Click a team's circle to highlight the picks it holds. */
+/** 12 slot columns x 4 round rows. A card's badge and edge show who holds the pick. */
 export default function DraftBoard({ model }: { model: BoardModel }) {
-  const [team, setTeam] = useState<number | null>(null);
   const counts = new Map(model.managers.map((m) => [m.rosterId, m.count]));
 
   return (
@@ -15,28 +12,23 @@ export default function DraftBoard({ model }: { model: BoardModel }) {
       <div className="dboard">
         {model.slots.map((s) => (
           <div key={s.rosterId} className="dboard-mgr">
-            <button
-              type="button"
+            <span
               className="dboard-av"
               style={tint(model.colors[s.rosterId])}
-              aria-pressed={team === s.rosterId}
-              aria-label={`Highlight ${s.owner}'s picks (${counts.get(s.rosterId) ?? 0})`}
               title={`${s.team}: ${counts.get(s.rosterId) ?? 0} picks`}
-              onClick={() => setTeam(team === s.rosterId ? null : s.rosterId)}
             >
               {s.owner.slice(0, 2).toUpperCase()}
-            </button>
+            </span>
             <span className="dboard-name" title={s.team}>{s.owner}</span>
             <span className="dboard-rec">{s.record}</span>
           </div>
         ))}
         {model.rows.flat().map((p) => {
           const slot = model.slots[p.slot - 1];
-          const sel = team !== null && p.ownerRosterId === team;
           return (
             <div
               key={p.code}
-              className={`dboard-card${p.via ? ' is-traded' : ''}${sel ? ' is-sel' : ''}${team !== null && !sel ? ' is-dim' : ''}`}
+              className={`dboard-card${p.via ? ' is-traded' : ''}`}
               style={tint(model.colors[p.ownerRosterId])}
               title={`Pick ${p.code}: ${p.ownerUser}${p.via ? ` (from ${p.via})` : ''}`}
             >
