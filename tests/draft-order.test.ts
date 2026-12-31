@@ -54,9 +54,40 @@ describe('draftOrder', () => {
     ];
     const ids = draftOrder(teams).map((x) => x.rosterId);
     // Bucket 0: r2 (1800) before r1 (1900). Bucket 1: maxPf tie 1500 -> r5 (3 wins)
-    // before r4 (5 wins), then r3 (2000). Bucket 2: r6. Then playoff teams purely
-    // by finish, worst first: 6th (r8), 5th (r7), 4th, 3rd, runner-up, champion.
-    expect(ids).toEqual([2, 1, 5, 4, 3, 6, 8, 7, 9, 10, 11, 12]);
+    // before r4 (5 wins), then r3 (2000). Bucket 2: r6. Quarterfinal losers by the same
+    // rule: r7 (bucket 2) before r8 (bucket 3), though r8 finished lower. Then 4th, 3rd,
+    // runner-up, champion.
+    expect(ids).toEqual([2, 1, 5, 4, 3, 6, 7, 8, 9, 10, 11, 12]);
+  });
+});
+
+describe('draftOrder picks 7-8 (quarterfinal losers)', () => {
+  const t = (rosterId: number, wins: number, maxPf: number, playoffFinish: number | null): DraftOrderTeam => ({
+    rosterId, wins, maxPf, playoffFinish,
+  });
+  // Six non-playoff teams (ids 1-6, buckets 0,0,1,1,2,3), then finishes 4..1 as ids 9..12.
+  const field = (qf5: DraftOrderTeam, qf6: DraftOrderTeam) => [
+    t(1, 0, 1500, null), t(2, 2, 1600, null), t(3, 4, 1700, null),
+    t(4, 5, 1800, null), t(5, 7, 1900, null), t(6, 10, 2000, null),
+    qf5, qf6,
+    t(9, 10, 2400, 4), t(10, 10, 2500, 3), t(11, 11, 2600, 2), t(12, 12, 2700, 1),
+  ];
+
+  it('puts the lower win bucket first, whatever the finish', () => {
+    const ids = draftOrder(field(t(7, 6, 2300, 5), t(8, 9, 2100, 6))).map((x) => x.rosterId);
+    expect(ids.slice(6, 8)).toEqual([7, 8]);
+  });
+
+  it('breaks a bucket tie by lower maxPF, whatever the finish', () => {
+    const ids = draftOrder(field(t(7, 6, 2100, 5), t(8, 7, 2300, 6))).map((x) => x.rosterId);
+    expect(ids.slice(6, 8)).toEqual([7, 8]);
+  });
+
+  it('never lets a quarterfinal loser pick ahead of a non-playoff team', () => {
+    // r6 is non-playoff in bucket 3; the quarterfinal losers are in a lower bucket.
+    const ids = draftOrder(field(t(7, 6, 2300, 5), t(8, 7, 2100, 6))).map((x) => x.rosterId);
+    expect(ids.slice(0, 6)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(ids.slice(8)).toEqual([9, 10, 11, 12]);
   });
 });
 
