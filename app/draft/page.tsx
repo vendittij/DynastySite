@@ -68,7 +68,7 @@ export default async function Draft() {
       <section className="space-y-3">
         <h2 className="section-title">Full board</h2>
         <p className="text-xs text-sage-400">
-          Badge and edge show who holds each pick. A &ldquo;via&rdquo; strip marks traded picks. Tap a card or name for details.
+          Badge and edge show who holds each pick. A &ldquo;via&rdquo; strip marks traded picks. Tap a team or card to highlight that team&apos;s picks.
         </p>
         <DraftBoard model={model} />
       </section>

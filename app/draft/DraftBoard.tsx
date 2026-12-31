@@ -6,9 +6,15 @@ import type { BoardModel } from '@/lib/draft-board';
 const tint = (c: string) => ({ '--c': c }) as CSSProperties;
 
 /** 12 slot columns x 4 round rows. A card's badge and edge show who holds the pick.
- *  Tapping a card or a column header shows its full text (touch has no hover tooltip). */
+ *  Tap a team (column header or any card) to highlight the picks it holds; tap again to clear.
+ *  The note shows the full text, since touch has no hover tooltip. */
 export default function DraftBoard({ model }: { model: BoardModel }) {
   const [note, setNote] = useState<string | null>(null);
+  const [team, setTeam] = useState<number | null>(null);
+  const pick = (id: number, text: string) => {
+    setTeam(team === id ? null : id);
+    setNote(text);
+  };
   const counts = new Map(model.managers.map((m) => [m.rosterId, m.count]));
 
   useEffect(() => {
@@ -24,8 +30,8 @@ export default function DraftBoard({ model }: { model: BoardModel }) {
           {model.slots.map((s) => {
             const text = `${s.owner} · ${s.team} · ${s.record} · ${counts.get(s.rosterId) ?? 0} picks`;
             return (
-              <button key={s.rosterId} type="button" className="dboard-mgr" title={text} onClick={() => setNote(text)}>
-                <span className="dboard-av" style={tint(model.colors[s.rosterId])}>
+              <button key={s.rosterId} type="button" className="dboard-mgr" aria-pressed={team === s.rosterId} style={tint(model.colors[s.rosterId])} title={text} onClick={() => pick(s.rosterId, text)}>
+                <span className="dboard-av">
                   {s.owner.slice(0, 2).toUpperCase()}
                 </span>
                 <span className="dboard-name">{s.owner}</span>
@@ -40,10 +46,10 @@ export default function DraftBoard({ model }: { model: BoardModel }) {
               <button
                 key={p.code}
                 type="button"
-                className={`dboard-card${p.via ? ' is-traded' : ''}`}
+                className={`dboard-card${p.via ? ' is-traded' : ''}${team !== null && p.ownerRosterId !== team ? ' is-dim' : ''}`}
                 style={tint(model.colors[p.ownerRosterId])}
                 title={text}
-                onClick={() => setNote(text)}
+                onClick={() => pick(p.ownerRosterId, text)}
               >
                 <span className="dboard-top">
                   <span className="dboard-badge">{p.ownerUser.slice(0, 2).toUpperCase()}</span>
