@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { getDraftContext } from '@/lib/data';
-import { winBucket } from '@/lib/draft-order';
+import { boardModel, bucketLabel } from '@/lib/draft-board';
+import DraftBoard from '@/app/draft/DraftBoard';
 import { ReorderGroup, ReorderItem, Position } from '@/app/Reorder';
 
 export const revalidate = 300; // effective floor anyway: inner fetches use REVAL.live (300s)
@@ -8,6 +9,7 @@ export const metadata = { title: 'Draft' };
 
 export default async function Draft() {
   const ctx = await getDraftContext();
+  const model = boardModel(ctx.board);
   return (
     <div className="space-y-8">
       <header>
@@ -50,9 +52,7 @@ export default async function Draft() {
                   </td>
                   <td className="num">{p.wins}-{p.losses}</td>
                   <td>
-                    {p.pick <= 8
-                      ? `${winBucket(p.wins) * 3}–${Math.min(winBucket(p.wins) * 3 + 2, 10)}`
-                      : 'playoff'}
+                    {p.pick <= 8 ? bucketLabel(p.wins) : 'playoff'}
                   </td>
                   <td className="num">{p.maxPf.toFixed(1)}</td>
                   <td className="text-xs uppercase tracking-widest text-sage-400">
@@ -65,29 +65,38 @@ export default async function Draft() {
         </div>
       </section>
 
-      <section>
+      <section className="space-y-3">
         <h2 className="section-title">Full board</h2>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          {ctx.board.map((round, ri) => (
-            <div key={ri} className="card">
-              <h3 className="section-title">Round {ri + 1}</h3>
-              <table className="stat-table">
-                <tbody>
-                  {round.map((p) => (
-                    <tr key={p.pick}>
-                      <td className="w-12 text-sage-400">{ri + 1}.{String(p.pick).padStart(2, '0')}</td>
-                      <td>
-                        <span className={p.ownerRosterId !== p.originalRosterId ? 'font-medium text-gold-400' : ''}>
-                          {p.ownerUser}
-                        </span>
-                        {p.ownerRosterId !== p.originalRosterId && (
-                          <span className="text-sage-400"> via {p.originalOwner}</span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <p className="text-xs text-sage-400">
+          Cards wear the color of the team that holds the pick. Outlined cards were traded.
+        </p>
+        <DraftBoard model={model} />
+      </section>
+
+      <section>
+        <h2 className="section-title">Picks by team</h2>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {model.managers.map((m) => (
+            <div key={m.rosterId} className="card">
+              <h3 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-medium">
+                <span className="flex min-w-0 items-center gap-2">
+                  <i className="inline-block h-2.5 w-2.5 flex-none rounded-full" style={{ background: model.colors[m.rosterId] }} />
+                  {m.userId ? (
+                    <Link href={`/teams/${m.userId}`} className="row-anchor truncate">{m.name}</Link>
+                  ) : (
+                    <span className="truncate">{m.name}</span>
+                  )}
+                </span>
+                <span className="num text-sage-400">{m.count}</span>
+              </h3>
+              <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+                {m.picks.map((p) => (
+                  <li key={p.code} className="tabular-nums">
+                    <span className={p.via ? 'font-medium text-gold-400' : ''}>{p.code}</span>
+                    {p.via && <span className="text-xs text-sage-400"> via {p.via}</span>}
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
         </div>

@@ -529,3 +529,103 @@ a { transition: color 0.15s ease; }
   .menu-pop > :nth-child(6) { animation-delay: 155ms; }
   .menu-pop > :nth-child(n+7) { animation-delay: 180ms; }
 }
+
+/* Draft board: 12 slot columns x 4 round rows. A card wears its current owner's
+   color (--c); one color per team, so a card that differs from its column was traded.
+   The grid scrolls inside its own card. Heights stay natural. */
+.dboard {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(158px, 1fr));
+  gap: 6px;
+  min-width: 1960px;
+}
+.dboard-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.dboard-chip {
+  display: inline-flex;
+  gap: 0.4rem;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border: 1.5px solid var(--c, var(--color-sage-400));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-cream-100);
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.dboard-chip b { font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.dboard-chip[aria-pressed="true"] { background: var(--c, var(--color-sage-400)); color: var(--color-turf-950); }
+.dboard-chip:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 2px; }
+
+.dboard-mgr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 0 8px;
+  min-width: 0;
+  text-align: center;
+  font-size: 0.875rem;
+}
+.dboard-av {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 3px;
+  border-radius: 50%;
+  background: var(--c);
+  color: var(--color-turf-950);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.dboard-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dboard-rec { color: var(--color-sage-400); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+.dboard-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 66px;
+  padding: 7px 9px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--c);
+  color: var(--color-turf-950);
+}
+.dboard-card.is-traded { outline: 2px solid #fff; outline-offset: -2px; }
+.dboard-card.is-dim { opacity: 0.16; }
+@media (prefers-reduced-motion: no-preference) {
+  .dboard-card { transition: opacity 0.15s ease; }
+}
+.dboard-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 0.75rem; font-weight: 500; }
+.dboard-team { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dboard-no { flex: none; margin-left: 6px; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.dboard-owner {
+  margin-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.dboard-meta { margin-top: 1px; opacity: 0.75; font-size: 0.6875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dboard-via {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin: 6px -9px -7px;
+  padding: 2px 8px;
+  background: rgba(10, 17, 13, 0.85);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.dboard-via svg { flex: none; width: 10px; height: 10px; }
+.dboard-via i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
+.dboard-via span { overflow: hidden; text-overflow: ellipsis; }
