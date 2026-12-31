@@ -27,7 +27,7 @@ export default async function Draft() {
 
       <section>
         <h2 className="section-title">First round order</h2>
-        <div className="card overflow-x-auto">
+        <div className="card overflow-x-auto scroll-turf">
           <table className="stat-table">
             <thead>
               <tr>
@@ -68,14 +68,14 @@ export default async function Draft() {
       <section className="space-y-3">
         <h2 className="section-title">Full board</h2>
         <p className="text-xs text-sage-400">
-          Badge and edge show who holds each pick. A &ldquo;via&rdquo; strip marks traded picks.
+          Badge and edge show who holds each pick. A &ldquo;via&rdquo; strip marks traded picks. Tap a card or name for details.
         </p>
         <DraftBoard model={model} />
       </section>
 
       <section>
         <h2 className="section-title">Picks by team</h2>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto scroll-turf">
         <div className="grid min-w-[1040px] grid-cols-12 gap-1.5">
           {model.managers.map((m) => (
             <div key={m.rosterId} className="card card-tight">

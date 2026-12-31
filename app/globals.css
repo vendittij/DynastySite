@@ -75,6 +75,9 @@ a { transition: color 0.15s ease; }
     var(--color-turf-800);
 }
 
+/* Scrollbars that match the turf theme instead of the browser's light default. */
+.scroll-turf { scrollbar-width: thin; scrollbar-color: var(--color-turf-600) transparent; }
+
 /* Sacko shame treatment: deliberately shabby vs. the champion's brass plaque. */
 .card-shame {
   background: #131a15;
@@ -540,6 +543,11 @@ a { transition: color 0.15s ease; }
   min-width: 1040px; /* all 12 columns fit at desktop widths; narrower screens scroll inside the card */
 }
 .dboard-mgr {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -573,9 +581,28 @@ a { transition: color 0.15s ease; }
   min-height: 66px;
   padding: 7px 6px;
   overflow: hidden;
+  border: 0;
   border-left: 3px solid var(--c);
   border-radius: 6px;
   background: var(--color-turf-700);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dboard-note {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 40;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--color-turf-600);
+  border-radius: 6px;
+  background: var(--color-turf-950);
+  font-size: 0.875rem;
 }
 .dboard-top { display: flex; justify-content: space-between; align-items: center; color: var(--color-sage-400); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .dboard-badge {
