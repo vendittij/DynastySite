@@ -22,7 +22,7 @@ Derives and celebrates what Sleeper doesn't: all-time records and head-to-head h
 
 - 12-team superflex dynasty league, est. 2022, 3 divisions, hosted on Sleeper. Weekly NFL rhythm (in-season) with an offseason centered on the rookie draft and trades.
 - Rules and Punishments pages mirror the co-commissioner's Google Docs (~5 min refresh); the docs remain the editable source.
-- The rookie draft order follows a league-amended rule (Aug 2026: picks 1–6 by win bucket then max-PF, picks 7–12 purely by playoff finish); the site is its computed authority and the logic is regression-tested.
+- The rookie draft order follows a league-amended rule (picks 1–6 by win bucket then max-PF, picks 7–8 the same among quarterfinal losers, picks 9–12 by playoff finish); the site is its computed authority and the logic is regression-tested.
 - Deployed on Vercel; push to main is production. Data revalidates on ~5-minute windows.
 
 ## Capabilities and Constraints
