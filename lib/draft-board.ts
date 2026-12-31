@@ -1,12 +1,6 @@
 import type { DraftPickView } from '@/lib/data';
 import { winBucket } from '@/lib/draft-order';
 
-/** One color per team, assigned by roster id so a team keeps its color as the order moves. */
-export const BOARD_PALETTE = [
-  '#9c8b4f', '#6f9a7a', '#b07d52', '#6f8bab', '#9a6f86', '#8fb0a0',
-  '#c9aa62', '#5f8f8c', '#a88f70', '#7f78a3', '#b5b09a', '#7b8895',
-];
-
 /** "0–2", "3–5", "6–8", "9–10": the win bucket a record falls in. */
 export const bucketLabel = (wins: number): string =>
   `${winBucket(wins) * 3}–${Math.min(winBucket(wins) * 3 + 2, 10)}`;
@@ -26,8 +20,6 @@ export interface BoardPick {
   code: string;
   round: number;
   slot: number;
-  /** 'lot' = picks 1-6 (non-playoff teams), 'po' = picks 7-12. */
-  group: 'lot' | 'po';
   ownerRosterId: number;
   ownerUser: string;
   originalRosterId: number;
@@ -48,7 +40,6 @@ export interface BoardModel {
   rows: BoardPick[][];
   /** Most picks first, then by name. */
   managers: BoardManager[];
-  colors: Record<number, string>;
 }
 
 export function boardModel(board: DraftPickView[][]): BoardModel {
@@ -68,7 +59,6 @@ export function boardModel(board: DraftPickView[][]): BoardModel {
         code: `${p.round ?? r + 1}.${String(p.pick).padStart(2, '0')}`,
         round: p.round ?? r + 1,
         slot: p.pick,
-        group: p.pick <= 6 ? 'lot' : 'po',
         ownerRosterId: p.ownerRosterId,
         ownerUser: p.ownerUser,
         originalRosterId: p.originalRosterId,
@@ -87,11 +77,5 @@ export function boardModel(board: DraftPickView[][]): BoardModel {
     })
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
 
-  const colors: Record<number, string> = {};
-  slots
-    .map((s) => s.rosterId)
-    .sort((a, b) => a - b)
-    .forEach((id, i) => { colors[id] = BOARD_PALETTE[i % BOARD_PALETTE.length]; });
-
-  return { slots, rows, managers, colors };
+  return { slots, rows, managers };
 }

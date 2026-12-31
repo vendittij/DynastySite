@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { boardModel, bucketLabel, BOARD_PALETTE } from '@/lib/draft-board';
+import { boardModel, bucketLabel } from '@/lib/draft-board';
 import type { DraftPickView } from '@/lib/data';
 
 /** Slot i (1-12) is original roster 100+i, owner "u<i>"; wins fall as the pick number rises. */
@@ -49,14 +49,12 @@ describe('boardModel', () => {
     expect(m.slots[8].mark).toBe('playoff');
   });
 
-  it('tags traded picks with the original owner and splits picks 1-6 from 7-12', () => {
+  it('tags traded picks with the original owner', () => {
     const traded = m.rows.flat().filter((p) => p.via);
     expect(traded.map((p) => [p.code, p.ownerUser, p.via])).toEqual([
       ['1.06', 'u1', 'u6'],
       ['3.01', 'u12', 'u1'],
     ]);
-    expect(m.rows[0][5].group).toBe('lot');
-    expect(m.rows[0][6].group).toBe('po');
   });
 
   it('lists each team its own picks in order, counting traded ones', () => {
@@ -74,11 +72,4 @@ describe('boardModel', () => {
     expect(m.managers.at(-1)!.count).toBe(3);
   });
 
-  it('gives every team its own color, kept when the slot order changes', () => {
-    const colors = Object.values(m.colors);
-    expect(new Set(colors).size).toBe(12);
-    expect(colors.every((c) => BOARD_PALETTE.includes(c))).toBe(true);
-    const shuffled = boardModel(board.map((r) => [...r].reverse()));
-    expect(shuffled.colors).toEqual(m.colors);
-  });
 });

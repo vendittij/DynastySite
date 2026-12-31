@@ -530,8 +530,8 @@ a { transition: color 0.15s ease; }
   .menu-pop > :nth-child(n+7) { animation-delay: 180ms; }
 }
 
-/* Draft board: 12 slot columns x 4 round rows. A card wears its current owner's
-   color (--c); one color per team, so a card that differs from its column was traded.
+/* Draft board: 12 slot columns x 4 round rows. Cards are neutral; a traded card carries
+   gold text and a "via" strip. Selecting a team's circle dims every other card.
    The grid scrolls inside its own card. Heights stay natural. */
 .dboard {
   display: grid;
@@ -539,24 +539,6 @@ a { transition: color 0.15s ease; }
   gap: 6px;
   min-width: 1040px; /* all 12 columns fit at desktop widths; narrower screens scroll inside the card */
 }
-.dboard-chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.dboard-chip {
-  display: inline-flex;
-  gap: 0.4rem;
-  align-items: center;
-  padding: 0.25rem 0.7rem;
-  border: 1.5px solid var(--c, var(--color-sage-400));
-  border-radius: 999px;
-  background: transparent;
-  color: var(--color-cream-100);
-  font-size: 0.8125rem;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-.dboard-chip b { font-weight: 600; opacity: 0.7; font-variant-numeric: tabular-nums; }
-.dboard-chip[aria-pressed="true"] { background: var(--c, var(--color-sage-400)); color: var(--color-turf-950); }
-.dboard-chip:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 2px; }
-
 .dboard-mgr {
   display: flex;
   flex-direction: column;
@@ -573,13 +555,19 @@ a { transition: color 0.15s ease; }
   width: 44px;
   height: 44px;
   margin-bottom: 3px;
+  border: 1.5px solid var(--color-turf-600);
   border-radius: 50%;
-  background: var(--c);
-  color: var(--color-turf-950);
+  background: var(--color-turf-700);
+  color: var(--color-cream-100);
   font-family: var(--font-display);
   font-size: 1.05rem;
   font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
+.dboard-av:hover { border-color: var(--color-gold-400); }
+.dboard-av[aria-pressed="true"] { background: var(--color-gold-400); border-color: var(--color-gold-400); color: var(--color-turf-950); }
+.dboard-av:focus-visible { outline: 2px solid var(--color-gold-400); outline-offset: 2px; }
 .dboard-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dboard-rec { color: var(--color-sage-400); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
@@ -590,19 +578,17 @@ a { transition: color 0.15s ease; }
   min-height: 66px;
   padding: 7px 6px;
   overflow: hidden;
+  border: 1.5px solid transparent;
   border-radius: 6px;
-  background: var(--c);
-  color: var(--color-turf-950);
+  background: var(--color-turf-700);
 }
-.dboard-card.is-traded { outline: 2px solid #fff; outline-offset: -2px; }
+.dboard-card.is-sel { border-color: var(--color-gold-400); }
 .dboard-card.is-dim { opacity: 0.3; }
 @media (prefers-reduced-motion: no-preference) {
   .dboard-card { transition: opacity 0.15s ease; }
 }
-.dboard-top { display: flex; justify-content: flex-end; font-size: 0.75rem; font-weight: 500; }
-.dboard-no { flex: none; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.dboard-top { display: flex; justify-content: flex-end; color: var(--color-sage-400); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 .dboard-owner {
-  margin-top: 1px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -611,20 +597,19 @@ a { transition: color 0.15s ease; }
   font-weight: 700;
   line-height: 1.2;
 }
-.dboard-meta { margin-top: 1px; opacity: 0.75; font-size: 0.6875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.is-traded .dboard-owner { color: var(--color-gold-400); }
+.dboard-meta { color: var(--color-sage-400); font-size: 0.6875rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .dboard-via {
   display: flex;
   gap: 5px;
   align-items: center;
   margin: 6px -6px -7px;
   padding: 2px 6px;
-  background: rgba(10, 17, 13, 0.85);
-  color: #fff;
+  background: var(--color-turf-950);
+  color: var(--color-sage-400);
   font-size: 0.6875rem;
-  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
 }
 .dboard-via svg { flex: none; width: 10px; height: 10px; }
-.dboard-via i { flex: none; width: 9px; height: 9px; border-radius: 50%; }
 .dboard-via span { overflow: hidden; text-overflow: ellipsis; }

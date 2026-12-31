@@ -68,32 +68,29 @@ export default async function Draft() {
       <section className="space-y-3">
         <h2 className="section-title">Full board</h2>
         <p className="text-xs text-sage-400">
-          Cards wear the color of the team that holds the pick. Outlined cards were traded.
+          Select a team&apos;s circle to highlight its picks. Gold names were traded.
         </p>
         <DraftBoard model={model} />
       </section>
 
       <section>
         <h2 className="section-title">Picks by team</h2>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {model.managers.map((m) => (
-            <div key={m.rosterId} className="card">
-              <h3 className="mb-2 flex items-baseline justify-between gap-2 text-sm font-medium">
-                <span className="flex min-w-0 items-center gap-2">
-                  <i className="inline-block h-2.5 w-2.5 flex-none rounded-full" style={{ background: model.colors[m.rosterId] }} />
-                  {m.userId ? (
-                    <Link href={`/teams/${m.userId}`} className="row-anchor truncate">{m.name}</Link>
-                  ) : (
-                    <span className="truncate">{m.name}</span>
-                  )}
-                </span>
+            <div key={m.rosterId} className="card card-tight">
+              <h3 className="mb-2 flex items-baseline justify-between gap-2 border-b border-turf-700 pb-2 text-sm font-medium">
+                {m.userId ? (
+                  <Link href={`/teams/${m.userId}`} className="row-anchor truncate">{m.name}</Link>
+                ) : (
+                  <span className="truncate">{m.name}</span>
+                )}
                 <span className="num text-sage-400">{m.count}</span>
               </h3>
-              <ul className="flex flex-wrap gap-x-3 gap-y-1 text-sm">
+              <ul className="space-y-1 text-sm">
                 {m.picks.map((p) => (
-                  <li key={p.code} className="tabular-nums">
+                  <li key={p.code} className="flex items-baseline justify-between gap-2 tabular-nums">
                     <span className={p.via ? 'font-medium text-gold-400' : ''}>{p.code}</span>
-                    {p.via && <span className="text-xs text-sage-400"> via {p.via}</span>}
+                    {p.via && <span className="truncate text-xs text-sage-400">via {p.via}</span>}
                   </li>
                 ))}
               </ul>
